@@ -14,7 +14,8 @@ The CrewCue HTML mockups in the project root are standalone design prototypes an
 ## Run locally
 
 1. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` to `.env`.
-2. Install dependencies with `npm install`.
-3. Start the app with `npm run dev`.
+2. Apply `supabase/schema.sql` to the Supabase project in SQL Editor to create the Huddle tables and row access rules.
+3. Install dependencies with `npm install`.
+4. Start the app with `npm run dev`.
 
-Supabase authentication is connected. Event and project data in the signed-in workspace is still sample preview data.
+Supabase authentication is connected. Projects, profiles, event membership and status, join requests, and invite drafts are saved to Supabase after the schema is applied. Event listings and starter participants are currently sample content.

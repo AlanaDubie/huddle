@@ -1,23 +1,32 @@
+import Badge from '../ui/Badge.jsx'
+import Button from '../ui/Button.jsx'
 import { projectAvailability } from './huddle-utils.js'
 
 export default function ProjectCard({ project, onOpen }) {
   const openSpots = projectAvailability(project)
+  const isFull = !openSpots
 
   return (
-    <article className="project-card overflow-hidden rounded-2xl border border-huddle-line bg-huddle-surface transition hover:-translate-y-px">
-      <div className={`project-cover relative grid h-[108px] place-items-center overflow-hidden ${project.tone}`} aria-hidden="true"><span>{project.stamp}</span><b className={`availability-badge ${openSpots ? 'recruiting' : 'full'}`}>{openSpots ? `${openSpots} ${openSpots === 1 ? 'spot' : 'spots'} open` : 'Full'}</b></div>
-      <div className="project-card-main">
-        <div className="project-heading"><h3 className="m-0 text-[13px] font-bold">{project.name}</h3><p className="project-owner">{project.owner} <span aria-hidden="true">·</span> {project.members}/{project.teamSize} teammates <span aria-hidden="true">·</span> Due {project.deadline}</p></div>
-        <p className="project-summary">{project.summary}</p>
-        <div className="role-section mt-auto">
-          <div className="role-list flex flex-wrap gap-[5px]">
-            {openSpots ? project.roles.filter((role) => role.spots > 0).map((role) => (
-              <span className="role-chip" key={role.name}>{role.name} wanted</span>
-            )) : <span className="role-chip muted-role">Team complete</span>}
-          </div>
-        </div>
-        <button className="project-open-button" type="button" onClick={() => onOpen(project)}>View project</button>
+    <article className="project-card group flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-3.5 transition hover:-translate-y-0.5 hover:border-frost/60 hover:shadow-float">
+      <div className={`project-cover relative grid h-28 place-items-center overflow-hidden rounded-xl text-4xl ${project.tone}`}>
+        <span className="transition group-hover:scale-110" aria-hidden="true">{project.stamp}</span>
+        <Badge variant={isFull ? 'full' : 'open'} className="absolute left-2.5 top-2.5 bg-card/85 backdrop-blur">
+          {isFull ? 'Full' : `${openSpots} ${openSpots === 1 ? 'spot' : 'spots'} open`}
+        </Badge>
       </div>
+      <div className="px-0.5">
+        <h3 className="text-h3">{project.name}</h3>
+        <div className="text-eyebrow mt-1.5 text-muted-foreground">{project.owner} · Due {project.deadline}</div>
+      </div>
+      <p className="text-small min-h-9 px-0.5 text-muted-foreground">{project.summary}</p>
+      <div className="flex flex-wrap gap-1.5">
+        {isFull ? <Badge variant="full">Team complete</Badge> : project.roles.filter((role) => role.spots > 0).map((role) => (
+          <Badge key={role.name} variant="wanted">{role.name} wanted</Badge>
+        ))}
+      </div>
+      <Button variant="outline" size="sm" className="mt-auto w-full" onClick={() => onOpen(project)}>
+        {isFull ? 'View' : 'View project'}
+      </Button>
     </article>
   )
 }

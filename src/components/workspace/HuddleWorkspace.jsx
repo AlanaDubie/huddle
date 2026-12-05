@@ -1,10 +1,28 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import './HuddleWorkspace.css'
-import BrandMark from '../shared/BrandMark.jsx'
 import Dialog from './Dialog.jsx'
+import DiscoverPage from './DiscoverPage.jsx'
+import Penguin from '../shared/Penguin.jsx'
 import PersonCard from './PersonCard.jsx'
 import ProjectCard from './ProjectCard.jsx'
-import { initialsFor, projectAvailability } from './huddle-utils.js'
+import { projectAvailability } from './huddle-utils.js'
+import { supabase } from '../../utils/supabase.js'
+
+function projectFromRow(row) {
+  return {
+    id: row.id,
+    name: row.name,
+    owner: row.owner_name,
+    summary: row.description,
+    deadline: row.deadline,
+    teamSize: row.team_size,
+    members: row.member_count,
+    roles: Array.isArray(row.roles) ? row.roles : [],
+    skills: Array.isArray(row.skills) ? row.skills : [],
+    tone: row.tone || 'sage',
+    stamp: row.stamp || '✦',
+  }
+}
 
 const starterEvents = [
   {
@@ -16,6 +34,7 @@ const starterEvents = [
     host: 'CPP Game Dev Club',
     description: 'Find a team, choose a theme, and make something playable together.',
     deadline: 'Dec 5, 2026',
+    teams: 17,
     teamRange: '2–4 people',
     memberCount: 48,
     inviteCode: 'CPP26',
@@ -88,6 +107,7 @@ const starterEvents = [
     host: 'Student Innovation Hub',
     description: 'A weekend to turn a small idea into something people can try.',
     deadline: 'Jan 17, 2027',
+    teams: 11,
     teamRange: '2–5 people',
     memberCount: 31,
     inviteCode: 'BUILD27',
@@ -133,6 +153,7 @@ const starterEvents = [
     host: 'Art & Design Club',
     description: 'Make a small creative project with people from across campus.',
     deadline: 'Feb 13, 2027',
+    teams: 8,
     teamRange: '2–5 people',
     memberCount: 22,
     inviteCode: 'CREATE27',
@@ -163,6 +184,7 @@ const statusOptions = ['Just browsing', 'Looking for a team']
 export default function HuddleWorkspace({ user, onSignOut }) {
   const [events, setEvents] = useState(starterEvents)
   const [activeEventId, setActiveEventId] = useState(starterEvents[0].id)
+  const [activePage, setActivePage] = useState('event')
   const [activeTab, setActiveTab] = useState('projects')
   const [eventStatuses, setEventStatuses] = useState({})
   const [search, setSearch] = useState('')
@@ -177,6 +199,12 @@ export default function HuddleWorkspace({ user, onSignOut }) {
   const [profileFormOpen, setProfileFormOpen] = useState(false)
   const [joinError, setJoinError] = useState('')
   const [notice, setNotice] = useState('')
+  const [inviteCodeCopied, setInviteCodeCopied] = useState(false)
+  const [projectSaving, setProjectSaving] = useState(false)
+  const [profileSaving, setProfileSaving] = useState(false)
+  const [joinSaving, setJoinSaving] = useState(false)
+  const [eventStatusSaving, setEventStatusSaving] = useState(false)
+  const [requestSavingId, setRequestSavingId] = useState('')
   const [dismissedAnnouncements, setDismissedAnnouncements] = useState([])
   const [sentRequests, setSentRequests] = useState([])
   const [sentInvites, setSentInvites] = useState([])
@@ -191,8 +219,38 @@ export default function HuddleWorkspace({ user, onSignOut }) {
     link: '',
   }))
   const activeEvent = events.find((event) => event.id === activeEventId) || events[0]
-  const emailInitials = initialsFor(profile.name)
   const userStatus = eventStatuses[activeEvent.id] || 'Just browsing'
+
+  useEffect(() => {
+    let cancelled = false
+    async function loadUserData() {
+      const [projectsResult, profileResult, membershipsResult, requestsResult, invitesResult] = await Promise.all([
+        supabase.from('projects').select('*').order('created_at', { ascending: false }),
+        supabase.from('user_profiles').select('*').eq('id', user.id).maybeSingle(),
+        supabase.from('event_memberships').select('event_slug,status').eq('user_id', user.id),
+        supabase.from('project_requests').select('project_id').eq('applicant_id', user.id),
+        supabase.from('team_invites').select('invitee_id').eq('inviter_id', user.id),
+      ])
+      if (cancelled) return
+      const errors = [projectsResult.error, profileResult.error, membershipsResult.error, requestsResult.error, invitesResult.error].filter(Boolean)
+      if (errors.length) setNotice(`Some Huddle data could not load. Check your Supabase schema and RLS setup: ${errors[0].message}`)
+      const savedRows = projectsResult.data || []
+      setEvents((current) => current.map((event) => {
+        const loadedForEvent = savedRows.filter((row) => row.event_slug === event.id).map(projectFromRow)
+        const loadedIds = new Set(loadedForEvent.map((project) => project.id))
+        return { ...event, projects: [...loadedForEvent, ...event.projects.filter((project) => !loadedIds.has(project.id))] }
+      }))
+      if (profileResult.data) {
+        const row = profileResult.data
+        setProfile({ name: row.name, bio: row.bio, role: row.role, skills: (row.skills || []).join(', '), availability: row.availability, experience: row.experience, interests: (row.interests || []).join(', '), link: row.portfolio_url })
+      }
+      setEventStatuses(Object.fromEntries((membershipsResult.data || []).map((membership) => [membership.event_slug, membership.status])))
+      setSentRequests((requestsResult.data || []).map((request) => String(request.project_id)))
+      setSentInvites((invitesResult.data || []).map((invite) => invite.invitee_id))
+    }
+    loadUserData()
+    return () => { cancelled = true }
+  }, [user?.id])
 
   const availableRoles = useMemo(() => [...new Set(activeEvent.projects.flatMap((project) => project.roles.filter((role) => role.spots > 0).map((role) => role.name)))].sort(), [activeEvent.projects])
   const peopleRoles = useMemo(() => [...new Set(activeEvent.people.map((person) => person.role))].sort(), [activeEvent.people])
@@ -225,6 +283,7 @@ export default function HuddleWorkspace({ user, onSignOut }) {
 
   function changeEvent(eventId) {
     setActiveEventId(eventId)
+    setActivePage('event')
     resetFilters()
     setSelectedProject(null)
     setSelectedPerson(null)
@@ -232,15 +291,38 @@ export default function HuddleWorkspace({ user, onSignOut }) {
   }
 
   async function copyInviteCode() {
+    const code = activeEvent.inviteCode
     try {
-      await navigator.clipboard.writeText(activeEvent.inviteCode)
-      setNotice(`Invite code ${activeEvent.inviteCode} copied.`)
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(code)
+      } else {
+        throw new Error('Clipboard access is unavailable')
+      }
+      setInviteCodeCopied(true)
+      window.setTimeout(() => setInviteCodeCopied(false), 1800)
+      setNotice(`Invite code ${code} copied.`)
     } catch {
-      setNotice(`Share this event code: ${activeEvent.inviteCode}`)
+      const field = document.createElement('textarea')
+      field.value = code
+      field.setAttribute('readonly', '')
+      field.style.position = 'fixed'
+      field.style.opacity = '0'
+      document.body.appendChild(field)
+      field.select()
+      let copied
+      try { copied = document.execCommand('copy') } catch { copied = false }
+      field.remove()
+      if (copied) {
+        setInviteCodeCopied(true)
+        window.setTimeout(() => setInviteCodeCopied(false), 1800)
+        setNotice(`Invite code ${code} copied.`)
+      } else {
+        setNotice(`Copy the event code: ${code}`)
+      }
     }
   }
 
-  function submitJoinEvent(event) {
+  async function submitJoinEvent(event) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const code = String(form.get('inviteCode') || '').trim().toUpperCase()
@@ -249,50 +331,105 @@ export default function HuddleWorkspace({ user, onSignOut }) {
       setJoinError('We couldn’t find that event code. Check the code and try again.')
       return
     }
+    setJoinSaving(true)
+    const { error } = await supabase.from('event_memberships').upsert({
+      user_id: user.id,
+      event_slug: match.id,
+      status: eventStatuses[match.id] || 'Just browsing',
+    }, { onConflict: 'user_id,event_slug' })
+    setJoinSaving(false)
+    if (error) {
+      setJoinError(`Could not join this event: ${error.message}`)
+      return
+    }
     if (!events.some((item) => item.id === match.id)) setEvents((current) => [...current, match])
+    setEventStatuses((current) => ({ ...current, [match.id]: current[match.id] || 'Just browsing' }))
     changeEvent(match.id)
     setJoinFormOpen(false)
     setJoinError('')
-    setNotice(`You’re viewing ${match.title}. This preview doesn’t save event membership.`)
+    setNotice(`You joined ${match.title}.`)
   }
 
-  function submitProject(event) {
+  async function submitProject(event) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    const newProject = {
-      id: `project-${Date.now()}`,
+    const draft = {
       name: String(form.get('projectName')).trim(),
-      owner: profile.name,
-      summary: String(form.get('description')).trim(),
+      owner_name: profile.name,
+      description: String(form.get('description')).trim(),
       deadline: String(form.get('deadline')).trim(),
-      teamSize: Number(form.get('teamSize')),
-      members: 1,
+      team_size: Number(form.get('teamSize')),
+      member_count: 1,
       roles: String(form.get('roles')).split(',').map((name) => name.trim()).filter(Boolean).map((name) => ({ name, spots: 1 })),
       skills: String(form.get('skills')).split(',').map((name) => name.trim()).filter(Boolean),
       tone: 'sage',
       stamp: String(form.get('projectName')).trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase(),
+      event_slug: activeEvent.id,
+      created_by: user.id,
     }
-    setEvents((current) => current.map((item) => item.id === activeEvent.id ? { ...item, projects: [newProject, ...item.projects] } : item))
-    setProjectFormOpen(false)
-    resetFilters()
-    setActiveTab('projects')
-    setNotice('Project added to this preview. It isn’t saved to your account yet.')
+    setProjectSaving(true)
+    setNotice('')
+    try {
+      const { data, error } = await supabase.from('projects').insert(draft).select().single()
+      if (error) throw error
+      const newProject = projectFromRow(data)
+      setEvents((current) => current.map((item) => item.id === activeEvent.id ? { ...item, projects: [newProject, ...item.projects] } : item))
+      setProjectFormOpen(false)
+      resetFilters()
+      setActivePage('event')
+      setActiveTab('projects')
+      setNotice('Project saved. It’s now visible in this event.')
+    } catch (error) {
+      setNotice(`Could not save your project: ${error.message}`)
+    } finally {
+      setProjectSaving(false)
+    }
   }
 
-  function sendRequest(project) {
-    setSentRequests((current) => current.includes(project.id) ? current : [...current, project.id])
-    setNotice(projectAvailability(project) ? 'Your request is saved in this preview.' : 'You’re on the waitlist in this preview.')
+  async function sendRequest(project) {
+    const requestStatus = projectAvailability(project) ? 'pending' : 'waitlisted'
+    setRequestSavingId(String(project.id))
+    try {
+      const { error } = await supabase.from('project_requests').upsert({
+        project_id: String(project.id),
+        event_slug: activeEvent.id,
+        project_name: project.name,
+        applicant_id: user.id,
+        request_status: requestStatus,
+      }, { onConflict: 'project_id,applicant_id' })
+      if (error) throw error
+      setSentRequests((current) => current.includes(String(project.id)) ? current : [...current, String(project.id)])
+      setNotice(requestStatus === 'pending' ? 'Your request to join was saved.' : 'You were added to the project waitlist.')
+    } catch (error) {
+      setNotice(`Could not save your request: ${error.message}`)
+    } finally {
+      setRequestSavingId('')
+    }
   }
 
-  function invitePerson(person) {
-    setSentInvites((current) => current.includes(person.id) ? current : [...current, person.id])
-    setNotice(`Invite prepared for ${person.name}. It isn’t sent or saved yet.`)
+  async function invitePerson(person) {
+    setRequestSavingId(`invite-${person.id}`)
+    try {
+      const { error } = await supabase.from('team_invites').upsert({
+        event_slug: activeEvent.id,
+        invitee_id: String(person.id),
+        invitee_name: person.name,
+        inviter_id: user.id,
+      }, { onConflict: 'event_slug,invitee_id,inviter_id' })
+      if (error) throw error
+      setSentInvites((current) => current.includes(String(person.id)) ? current : [...current, String(person.id)])
+      setNotice(`Invite saved for ${person.name}. Sending a notification is not connected yet.`)
+    } catch (error) {
+      setNotice(`Could not save this invite: ${error.message}`)
+    } finally {
+      setRequestSavingId('')
+    }
   }
 
-  function submitProfile(event) {
+  async function submitProfile(event) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    setProfile({
+    const updatedProfile = {
       name: String(form.get('name')).trim(),
       bio: String(form.get('bio')).trim(),
       role: String(form.get('role')).trim(),
@@ -301,9 +438,46 @@ export default function HuddleWorkspace({ user, onSignOut }) {
       experience: String(form.get('experience')).trim(),
       interests: String(form.get('interests')).trim(),
       link: String(form.get('link')).trim(),
-    })
+    }
+    setProfileSaving(true)
+    const { error } = await supabase.from('user_profiles').upsert({
+      id: user.id,
+      name: updatedProfile.name,
+      bio: updatedProfile.bio,
+      role: updatedProfile.role,
+      skills: updatedProfile.skills.split(',').map((value) => value.trim()).filter(Boolean),
+      availability: updatedProfile.availability,
+      experience: updatedProfile.experience,
+      interests: updatedProfile.interests.split(',').map((value) => value.trim()).filter(Boolean),
+      portfolio_url: updatedProfile.link,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'id' })
+    setProfileSaving(false)
+    if (error) {
+      setNotice(`Could not save your profile: ${error.message}`)
+      return
+    }
+    setProfile(updatedProfile)
     setProfileFormOpen(false)
-    setNotice('Profile updated in this preview. It isn’t saved to your account yet.')
+    setNotice('Your profile was saved.')
+  }
+
+  async function saveEventStatus(status) {
+    setEventStatusSaving(true)
+    try {
+      const { error } = await supabase.from('event_memberships').upsert({
+        user_id: user.id,
+        event_slug: activeEvent.id,
+        status,
+      }, { onConflict: 'user_id,event_slug' })
+      if (error) throw error
+      setEventStatuses((current) => ({ ...current, [activeEvent.id]: status }))
+      setNotice('Your event status was saved.')
+    } catch (error) {
+      setNotice(`Could not save your event status: ${error.message}`)
+    } finally {
+      setEventStatusSaving(false)
+    }
   }
 
   async function signOut() {
@@ -314,9 +488,13 @@ export default function HuddleWorkspace({ user, onSignOut }) {
   return (
     <div className="workspace-shell grid min-h-screen grid-cols-[76px_minmax(0,1fr)] bg-huddle-bg font-sans text-huddle-ink">
       <aside className="workspace-sidebar sticky top-0 flex h-screen flex-col items-center gap-2.5 border-r border-huddle-line bg-huddle-rail py-3">
-        <button className={`workspace-brand ${activeTab === 'projects' ? 'active' : ''}`} type="button" aria-label="Open projects" title="Projects" onClick={() => { setActiveTab('projects'); resetFilters() }}>
+        <button className={`workspace-brand ${activePage === 'event' && activeTab === 'projects' ? 'active' : ''}`} type="button" aria-label="Open projects" title="Projects" onClick={() => { setActivePage('event'); setActiveTab('projects'); resetFilters() }}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" /><path d="M3.8 10h16.4" /></svg>
           <span>Projects</span>
+        </button>
+        <button className={`workspace-brand discover-brand ${activePage === 'discover' ? 'active' : ''}`} type="button" aria-label="Open Discover" title="Discover" onClick={() => { setActivePage('discover'); resetFilters() }}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1 5.1-2.1Z" /></svg>
+          <span>Discover</span>
         </button>
         <span className="sidebar-divider" aria-hidden="true" />
         <nav className="event-navigation" aria-label="Your events">
@@ -332,43 +510,55 @@ export default function HuddleWorkspace({ user, onSignOut }) {
           <button className="rail-profile" type="button" aria-label="Edit your profile" title="Your profile" onClick={() => setProfileFormOpen(true)}><img className="member-avatar penguin-avatar" src="/penguin-icon.png" alt="" /></button>
           <div className="member-copy"><strong>{profile.name}</strong><small>Huddle member</small></div>
           <button className="member-menu-button" type="button" aria-label="Edit your profile" onClick={() => setProfileFormOpen(true)}>Edit</button>
-          <button className="signout-button" type="button" aria-label="Sign out" title="Sign out" onClick={signOut}>↪</button>
+          <button className="signout-button" type="button" aria-label="Sign out" title="Sign out" onClick={signOut}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3" /><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" /></svg></button>
         </div>
       </aside>
 
       <main className="workspace-main flex min-w-0 flex-col">
         <header className="workspace-topbar flex min-h-[60px] items-center border-b border-huddle-line bg-huddle-surface">
-          <strong className="topbar-event-name">{activeEvent.title}</strong>
-          <nav className="workspace-tabs" aria-label="Event content">
-            <button type="button" className={activeTab === 'projects' ? 'active' : ''} onClick={() => { setActiveTab('projects'); resetFilters() }} aria-current={activeTab === 'projects' ? 'page' : undefined}>Projects</button>
-            <button type="button" className={activeTab === 'people' ? 'active' : ''} onClick={() => { setActiveTab('people'); resetFilters() }} aria-current={activeTab === 'people' ? 'page' : undefined}>People</button>
+          <strong className="topbar-event-name">{activePage === 'discover' ? 'Discover' : activeEvent.title}</strong>
+          <nav className="workspace-tabs" aria-label="Huddle navigation">
+            <button type="button" className={activePage === 'event' && activeTab === 'projects' ? 'active' : ''} onClick={() => { setActivePage('event'); setActiveTab('projects'); resetFilters() }} aria-current={activePage === 'event' && activeTab === 'projects' ? 'page' : undefined}>Projects</button>
+            <button type="button" className={activePage === 'event' && activeTab === 'people' ? 'active' : ''} onClick={() => { setActivePage('event'); setActiveTab('people'); resetFilters() }} aria-current={activePage === 'event' && activeTab === 'people' ? 'page' : undefined}>People</button>
           </nav>
-          <div className="mobile-brand"><BrandMark /><span>huddle</span></div>
-          <div className="preview-label"><span className="preview-dot" /> Preview workspace <span className="preview-divider">·</span> Sample content</div>
-          <button className="mobile-profile-button" type="button" onClick={() => setProfileFormOpen(true)} aria-label="Edit profile"><span className="member-avatar">{emailInitials}</span></button>
+          <div className="mobile-brand"><img src="/penguin-icon.png" alt="" /><span>hud<b>dle</b></span></div>
+          <div className="preview-label"><span className="preview-dot" /> Projects saved <span className="preview-divider">·</span> Supabase</div>
+          <button className="mobile-profile-button" type="button" onClick={() => setProfileFormOpen(true)} aria-label="Edit profile"><img className="member-avatar penguin-avatar" src="/penguin-icon.png" alt="" /></button>
           <label className="mobile-event-picker"><span className="sr-only">Choose an event</span><select value={activeEvent.id} onChange={(event) => changeEvent(event.target.value)}>{events.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
           <button className="mobile-join-button" type="button" onClick={() => setJoinFormOpen(true)}>Join event</button>
-          <button className="primary-button new-project-button" type="button" onClick={() => setProjectFormOpen(true)}>+ New project</button>
+          {activePage === 'event' && <button className="primary-button new-project-button" type="button" onClick={() => setProjectFormOpen(true)}>+ New project</button>}
         </header>
 
         <div className="workspace-content">
+          {activePage === 'discover' ? <DiscoverPage events={events} activeEventId={activeEvent.id} onViewEvent={changeEvent} onJoinWithCode={() => setJoinFormOpen(true)} onOpenProject={(eventId, project) => { setActiveEventId(eventId); setSelectedProject(project) }} /> : <>
           {activeEvent.announcement && !dismissedAnnouncements.includes(activeEvent.id) && <div className="event-announcement"><span aria-hidden="true">📣</span><p><strong>Organizer update</strong> {activeEvent.announcement}</p><button type="button" aria-label="Dismiss announcement" onClick={() => setDismissedAnnouncements((current) => [...current, activeEvent.id])}>×</button></div>}
           <section className={`event-banner relative overflow-hidden rounded-2xl text-white banner-${activeEvent.id}`} aria-labelledby="active-event-title">
-            <span className="banner-art" aria-hidden="true">{activeEvent.bannerIcon}</span>
-            <button className="copy-code-button" type="button" onClick={copyInviteCode}>Copy invite code</button>
+            <div className="banner-art" aria-hidden="true">
+              <Penguin size={92} feet={false} title="" className="banner-penguin banner-penguin-one" />
+              <Penguin size={150} feet={false} title="" className="banner-penguin banner-penguin-two" />
+              <Penguin size={108} feet={false} title="" className="banner-penguin banner-penguin-three" />
+            </div>
+            <button className="copy-code-button" type="button" onClick={copyInviteCode} aria-label={`Copy invite code ${activeEvent.inviteCode}`}>
+              <span aria-hidden="true">{inviteCodeCopied ? '✓' : '▢'}</span>{inviteCodeCopied ? 'Copied' : activeEvent.inviteCode}
+            </button>
             <div className="event-banner-main">
               <div className="event-emblem" aria-hidden="true">{activeEvent.bannerIcon}</div>
               <div className="event-context-copy">
                 <p className="host-name">{activeEvent.host}</p>
                 <h1 id="active-event-title">{activeEvent.title}</h1>
                 <p className="event-description">{activeEvent.description}</p>
-                <div className="event-badges"><span>Due {activeEvent.deadline}</span><span>Teams of {activeEvent.teamRange}</span><span>{activeEvent.memberCount} participants</span></div>
+                <div className="event-badges">
+                  <span><small>Deadline</small><strong>{activeEvent.deadline}</strong></span>
+                  <span><small>Huddle size</small><strong>{activeEvent.teamRange.replace(' people', '')}</strong><em>people per team</em></span>
+                  <span><small>Penguins</small><strong>{activeEvent.memberCount}</strong><em>in this event</em></span>
+                  <span><small>Huddles</small><strong>{activeEvent.teams}</strong><em>formed so far</em></span>
+                </div>
               </div>
             </div>
           </section>
           <section className="event-status-strip flex items-center justify-between rounded-xl bg-huddle-select" aria-label={`Your status in ${activeEvent.title}`}>
             <div className="status-explainer"><strong>Your status in this event</strong><span>Choose how you want to take part. Only people in {activeEvent.title} can see this.</span></div>
-            <div className="status-control"><label className="sr-only" htmlFor="event-status">Your event status</label><select id="event-status" value={userStatus} onChange={(event) => setEventStatuses((current) => ({ ...current, [activeEvent.id]: event.target.value }))}>{statusOptions.map((status) => <option key={status}>{status}</option>)}</select></div>
+            <div className="status-control"><label className="sr-only" htmlFor="event-status">Your event status</label><select id="event-status" value={userStatus} disabled={eventStatusSaving} onChange={(event) => saveEventStatus(event.target.value)}>{statusOptions.map((status) => <option key={status}>{status}</option>)}<option>On a team</option></select></div>
           </section>
 
           <section className="discovery-section" aria-labelledby="directory-heading">
@@ -393,25 +583,44 @@ export default function HuddleWorkspace({ user, onSignOut }) {
                 : <div className="empty-state"><h3>No people match those filters</h3><p>Try another role, skill, or availability.</p><button className="secondary-button" type="button" onClick={resetFilters}>Clear filters</button></div>
             )}
           </section>
-          <footer className="preview-footnote">Sample content and actions in this preview are not saved to Supabase.</footer>
+          <footer className="preview-footnote">Your projects, profile, event status, and requests are saved to Supabase. Event listings and sample participants are demonstration content.</footer>
+          </>}
         </div>
       </main>
 
       {notice && <div className="workspace-toast" role="status"><span>{notice}</span><button type="button" aria-label="Dismiss message" onClick={() => setNotice('')}>×</button></div>}
 
-      {selectedProject && <Dialog title={selectedProject.name} description={selectedProject.summary} onClose={() => setSelectedProject(null)} className="project-dialog">
-        <div className="dialog-facts"><span>Started by <strong>{selectedProject.owner}</strong></span><span>Due <strong>{selectedProject.deadline}</strong></span><span><strong>{selectedProject.members} / {selectedProject.teamSize}</strong> teammates</span></div>
-        <div className="dialog-section"><h3>Roles needed</h3>{projectAvailability(selectedProject) ? <ul className="dialog-role-list">{selectedProject.roles.filter((role) => role.spots > 0).map((role) => <li key={role.name}><span>{role.name}</span><strong>{role.spots} open</strong></li>)}</ul> : <p>This team has filled its roles. You can still join the waitlist.</p>}</div>
-        <div className="dialog-section"><h3>Skills on the team</h3><div className="skill-list">{selectedProject.skills.map((skill) => <span key={skill}>{skill}</span>)}</div></div>
-        <button className="primary-button dialog-primary" type="button" onClick={() => sendRequest(selectedProject)} disabled={sentRequests.includes(selectedProject.id)}>{sentRequests.includes(selectedProject.id) ? 'Request saved in preview' : projectAvailability(selectedProject) ? 'Request to join' : 'Join waitlist'}</button>
-        <p className="dialog-note">Your request is only saved in this preview.</p>
+      {selectedProject && <Dialog title={selectedProject.name} description={selectedProject.summary} onClose={() => setSelectedProject(null)} className="project-dialog detail-dialog" titleHidden>
+        <div className={`detail-art project-art ${selectedProject.tone}`}><span aria-hidden="true">{selectedProject.stamp}</span><span className={`detail-open-pill ${projectAvailability(selectedProject) ? 'is-open' : 'is-full'}`}>{projectAvailability(selectedProject) ? 'Recruiting' : 'Full'}</span></div>
+        <div className="detail-content">
+          <p className="detail-eyebrow">Project in {activeEvent.title}</p>
+          <h2 className="detail-title">{selectedProject.name}</h2>
+          <p className="detail-summary">{selectedProject.summary}</p>
+          <div className="detail-fact-grid">
+            <div><span>Started by</span><strong>{selectedProject.owner}</strong></div>
+            <div><span>Deadline</span><strong>{selectedProject.deadline}</strong></div>
+            <div><span>Team</span><strong>{selectedProject.members} / {selectedProject.teamSize}</strong></div>
+          </div>
+          <div className="dialog-section"><h3>Roles needed</h3>{projectAvailability(selectedProject) ? <ul className="dialog-role-list">{selectedProject.roles.filter((role) => role.spots > 0).map((role) => <li key={role.name}><span>{role.name}</span><strong>{role.spots} open</strong></li>)}</ul> : <p>This team has filled its roles. You can still join the waitlist.</p>}</div>
+          <div className="dialog-section"><h3>Skills</h3><div className="skill-list">{selectedProject.skills.map((skill) => <span key={skill}>{skill}</span>)}</div></div>
+          <button className="primary-button dialog-primary" type="button" onClick={() => sendRequest(selectedProject)} disabled={sentRequests.includes(String(selectedProject.id)) || requestSavingId === String(selectedProject.id)}>{requestSavingId === String(selectedProject.id) ? 'Saving request…' : sentRequests.includes(String(selectedProject.id)) ? '✓ Request saved' : projectAvailability(selectedProject) ? 'Ask to join the huddle' : 'Join waitlist'}</button>
+          <p className="dialog-note">Your request is saved to your Huddle account.</p>
+        </div>
       </Dialog>}
 
-      {selectedPerson && <Dialog title={selectedPerson.name} description={`${selectedPerson.role} · ${selectedPerson.availability}`} onClose={() => setSelectedPerson(null)} className="person-dialog">
-        <div className={`person-avatar dialog-avatar ${selectedPerson.tone}`}>{selectedPerson.initials}</div>
-        <div className="person-detail-status"><span className="micro-label">Event status</span><span className={`person-status ${selectedPerson.status === 'On a team' ? 'on-team' : selectedPerson.status === 'Just browsing' ? 'browsing' : 'seeking'}`}>{selectedPerson.status}</span></div>
-        <div className="dialog-section"><h3>Skills</h3><div className="skill-list">{selectedPerson.skills.map((skill) => <span key={skill}>{skill}</span>)}</div></div>
-        {selectedPerson.status === 'Looking for a team' ? <button className="primary-button dialog-primary" type="button" onClick={() => invitePerson(selectedPerson)} disabled={sentInvites.includes(selectedPerson.id)}>{sentInvites.includes(selectedPerson.id) ? 'Invite prepared' : 'Invite to a project'}</button> : <p className="dialog-note">This participant isn’t currently looking for a team.</p>}
+      {selectedPerson && <Dialog title={selectedPerson.name} description={`${selectedPerson.role} · ${selectedPerson.availability}`} onClose={() => setSelectedPerson(null)} className="person-dialog detail-dialog" titleHidden>
+        <div className="person-detail-banner"><button className="detail-close" type="button" onClick={() => setSelectedPerson(null)} aria-label="Close dialog">×</button></div>
+        <div className="detail-content person-detail-content">
+          <div className={`person-detail-avatar ${selectedPerson.tone}`}><Penguin size={58} feet={false} title="" /></div>
+          <div className="person-detail-heading">
+            <div><h2 className="detail-title">{selectedPerson.name}</h2><p className="detail-role">{selectedPerson.role}</p></div>
+            <span className={`person-status ${selectedPerson.status === 'On a team' ? 'on-team' : selectedPerson.status === 'Just browsing' ? 'browsing' : 'seeking'}`}><i />{selectedPerson.status}</span>
+          </div>
+          <p className="detail-summary">{selectedPerson.bio || 'Here to meet good people and make something together.'}</p>
+          <div className="detail-fact-grid person-facts"><div><span>Availability</span><strong>{selectedPerson.availability}</strong></div>{selectedPerson.experience && <div><span>Experience</span><strong>{selectedPerson.experience}</strong></div>}</div>
+          <div className="dialog-section"><h3>Skills</h3><div className="skill-list">{selectedPerson.skills.map((skill) => <span key={skill}>{skill}</span>)}</div></div>
+          {selectedPerson.status === 'Looking for a team' ? <button className="primary-button dialog-primary" type="button" onClick={() => invitePerson(selectedPerson)} disabled={sentInvites.includes(String(selectedPerson.id)) || requestSavingId === `invite-${selectedPerson.id}`}>{requestSavingId === `invite-${selectedPerson.id}` ? 'Saving invite…' : sentInvites.includes(String(selectedPerson.id)) ? '✓ Invite saved' : 'Invite to a project'}</button> : <p className="dialog-note">This participant isn’t currently looking for a team.</p>}
+        </div>
       </Dialog>}
 
       {projectFormOpen && <Dialog title="Create a project" description="Share what you’re making and who you still need." onClose={() => setProjectFormOpen(false)}>
@@ -421,7 +630,7 @@ export default function HuddleWorkspace({ user, onSignOut }) {
           <div className="form-two-col"><label>Deadline<input name="deadline" required placeholder="e.g. Dec 5" /></label><label>Team size<input name="teamSize" type="number" min="2" max="12" defaultValue="4" required /></label></div>
           <label>Roles needed<input name="roles" required placeholder="3D artist, sound designer" /><small>Separate roles with commas. Each role starts with one open spot.</small></label>
           <label>Skills<input name="skills" placeholder="Unity, Blender, FMOD" /><small>Optional; separate skills with commas.</small></label>
-          <button className="primary-button dialog-primary" type="submit">Add project to preview</button>
+          <button className="primary-button dialog-primary" type="submit" disabled={projectSaving}>{projectSaving ? 'Saving project…' : 'Create project'}</button>
         </form>
       </Dialog>}
 
@@ -429,8 +638,7 @@ export default function HuddleWorkspace({ user, onSignOut }) {
         <form className="workspace-form" onSubmit={submitJoinEvent}>
           <label>Event invite code<input name="inviteCode" autoFocus autoComplete="off" placeholder="e.g. CPP26" required onChange={() => setJoinError('')} /></label>
           {joinError && <p className="form-error" role="alert">{joinError}</p>}
-          <button className="primary-button dialog-primary" type="submit">Find event</button>
-          <p className="dialog-note">For this preview, try CPP26, BUILD27, or CREATE27.</p>
+          <button className="primary-button dialog-primary" type="submit" disabled={joinSaving}>{joinSaving ? 'Joining…' : 'Join event'}</button>
         </form>
       </Dialog>}
 
@@ -442,8 +650,7 @@ export default function HuddleWorkspace({ user, onSignOut }) {
           <label>Skills<input name="skills" defaultValue={profile.skills} /><small>Separate skills with commas.</small></label>
           <div className="form-two-col"><label>Experience<input name="experience" defaultValue={profile.experience} /></label><label>Interests<input name="interests" defaultValue={profile.interests} /></label></div>
           <label>Portfolio link <span className="optional-label">Optional</span><input name="link" type="url" placeholder="https://" defaultValue={profile.link} /></label>
-          <button className="primary-button dialog-primary" type="submit">Save in preview</button>
-          <p className="dialog-note">Profile edits in this preview are not saved to your account.</p>
+          <button className="primary-button dialog-primary" type="submit" disabled={profileSaving}>{profileSaving ? 'Saving profile…' : 'Save profile'}</button>
         </form>
       </Dialog>}
     </div>

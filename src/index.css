@@ -1,25 +1,90 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: 'Rubik', 'Segoe UI', sans-serif;
-  --font-display: 'Tektur', 'Rubik', sans-serif;
-  --color-huddle-bg: #191720;
-  --color-huddle-rail: #111017;
-  --color-huddle-surface: #22212b;
-  --color-huddle-ink: #f5f2f6;
-  --color-huddle-muted: #aaa5b2;
-  --color-huddle-line: #383541;
-  --color-huddle-green: #9fe4cb;
-  --color-huddle-select: #2b2935;
-  --color-huddle-tag: #302d39;
-  --color-huddle-coral: #ff9b62;
-  --color-huddle-pink: #eb5d87;
+  --font-sans: "Rubik", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Tektur", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-sans);
+
+  --color-background: var(--polar-night);
+  --color-foreground: var(--snow);
+  --color-card: var(--floe);
+  --color-card-foreground: var(--snow);
+  --color-popover: var(--floe-raised);
+  --color-popover-foreground: var(--snow);
+  --color-primary: var(--beak);
+  --color-primary-foreground: oklch(0.2 0.03 40);
+  --color-secondary: var(--floe-raised);
+  --color-secondary-foreground: var(--snow);
+  --color-muted: oklch(0.255 0.018 278);
+  --color-muted-foreground: oklch(0.72 0.025 285);
+  --color-accent: oklch(0.29 0.03 285);
+  --color-accent-foreground: var(--snow);
+  --color-destructive: oklch(0.66 0.2 22);
+  --color-border: oklch(0.3 0.02 278);
+  --color-input: oklch(0.32 0.022 278);
+  --color-ring: var(--frost);
+
+  --color-rail: var(--rail);
+  --color-floe: var(--floe);
+  --color-floe-raised: var(--floe-raised);
+  --color-midnight: var(--midnight);
+  --color-mascot-body: var(--mascot-body);
+  --color-snow: var(--snow);
+  --color-beak: var(--beak);
+  --color-beak-deep: var(--beak-deep);
+  --color-blush: var(--blush);
+  --color-krill: var(--krill);
+  --color-frost: var(--frost);
+  --color-aurora: var(--aurora);
+  --color-ice: var(--ice);
+
+  --color-huddle-bg: var(--polar-night);
+  --color-huddle-rail: var(--rail);
+  --color-huddle-surface: var(--floe);
+  --color-huddle-ink: var(--snow);
+  --color-huddle-muted: oklch(0.72 0.025 285);
+  --color-huddle-line: oklch(0.3 0.02 278);
+  --color-huddle-green: var(--aurora);
+  --color-huddle-select: var(--midnight);
+  --color-huddle-tag: oklch(0.255 0.018 278);
+  --color-huddle-coral: var(--beak);
+  --color-huddle-pink: var(--krill);
+
+  --shadow-pop: 0 4px 0 0 var(--beak-deep);
+  --shadow-float: 0 18px 50px -12px oklch(0.05 0.01 278 / 0.7);
 }
 
 :root {
-  font-family: 'Rubik', 'Segoe UI', sans-serif;
-  color: #f5f2f6;
-  background: #191720;
+  color-scheme: dark;
+  --radius: 0.875rem;
+  --polar-night: oklch(0.165 0.014 278);
+  --rail: oklch(0.135 0.012 278);
+  --floe: oklch(0.21 0.017 278);
+  --floe-raised: oklch(0.25 0.02 278);
+  --midnight: oklch(0.225 0.016 278);
+  --mascot-body: #1d1e26;
+  --snow: oklch(0.97 0.008 340);
+  --beak: oklch(0.79 0.135 52);
+  --beak-deep: oklch(0.6 0.14 42);
+  --blush: oklch(0.92 0.048 345);
+  --krill: oklch(0.72 0.18 2);
+  --frost: oklch(0.8 0.068 278);
+  --aurora: oklch(0.84 0.13 168);
+  --ice: oklch(0.84 0.075 228);
+  --tint-blush: oklch(0.88 0.06 345);
+  --tint-frost: oklch(0.84 0.07 278);
+  --tint-mint: oklch(0.86 0.09 168);
+  --tint-peach: oklch(0.86 0.08 55);
+  --tint-sky: oklch(0.86 0.07 228);
+  --tint-butter: oklch(0.9 0.09 95);
+  --event-ember: linear-gradient(125deg, oklch(0.42 0.15 8), oklch(0.64 0.16 42));
+  --event-frost: linear-gradient(125deg, oklch(0.38 0.09 272), oklch(0.6 0.09 232));
+  --event-aurora: linear-gradient(125deg, oklch(0.38 0.08 200), oklch(0.62 0.12 165));
+  --event-dusk: linear-gradient(125deg, oklch(0.36 0.1 330), oklch(0.6 0.12 355));
+  --gradient-night: radial-gradient(ellipse 80% 60% at 70% 0%, color-mix(in oklab, var(--krill) 18%, transparent), transparent 60%), radial-gradient(ellipse 60% 50% at 0% 30%, color-mix(in oklab, var(--frost) 14%, transparent), transparent 60%);
+  font-family: "Rubik", ui-sans-serif, system-ui, sans-serif;
+  color: var(--snow);
+  background: var(--polar-night);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -28,12 +93,20 @@
   font-weight: 400;
 }
 
+@utility text-display { font-family: var(--font-display); font-weight: 800; font-size: clamp(3.25rem, 9vw, 7.5rem); line-height: .9; letter-spacing: -.03em; }
+@utility text-h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(2rem, 4vw, 2.75rem); line-height: 1.02; letter-spacing: -.028em; }
+@utility text-h2 { font-family: var(--font-display); font-weight: 700; font-size: 1.75rem; line-height: 1.1; letter-spacing: -.025em; }
+@utility text-h3 { font-family: var(--font-display); font-weight: 700; font-size: 1.125rem; line-height: 1.2; letter-spacing: -.015em; }
+@utility text-body { font-family: var(--font-sans); font-size: .9375rem; line-height: 1.55; }
+@utility text-small { font-family: var(--font-sans); font-size: .8125rem; line-height: 1.45; }
+@utility text-eyebrow { font-family: var(--font-mono); font-weight: 600; font-size: .6875rem; line-height: 1; letter-spacing: .14em; text-transform: uppercase; }
+@utility text-stat { font-family: var(--font-display); font-weight: 800; font-size: 1.625rem; line-height: 1; letter-spacing: -.03em; }
+@utility bg-gradient-night { background-image: var(--gradient-night); }
+
 * { box-sizing: border-box; }
 html { min-width: 320px; min-height: 100%; }
-body { min-width: 320px; min-height: 100vh; margin: 0; }
-button, input { font: inherit; }
-button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #ff9b62; outline-offset: 3px; }
-::selection { color: #191720; background: #ff9b62; }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
-}
+body { min-width: 320px; min-height: 100vh; margin: 0; background: var(--polar-night); color: var(--snow); font-family: var(--font-sans); }
+button, input, select, textarea { font: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--frost); outline-offset: 2px; }
+::selection { color: var(--snow); background: color-mix(in oklab, var(--krill) 45%, transparent); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }

@@ -97,6 +97,10 @@ function App() {
 
   async function handleSignOut() {
     const { error } = await supabase.auth.signOut()
+    if (!error) {
+      setMode('login')
+      setNotice('You’ve signed out. See you next time!')
+    }
     return error
   }
 
