@@ -13,6 +13,34 @@
   background: var(--polar-night);
 }
 
+.profile-setup-loading,.profile-setup-shell {
+  --work-line: oklch(0.3 0.02 278);
+  --work-muted: oklch(0.72 0.025 285);
+  min-height: 100vh;
+  background: var(--polar-night);
+  color: var(--snow);
+}
+.profile-setup-loading { display: grid; align-content: center; justify-items: center; gap: 14px; }
+.profile-setup-loading p { margin: 0; color: var(--work-muted); font-size: 14px; }
+.profile-setup-mark { display: grid; width: 48px; height: 48px; place-items: center; border-radius: 16px; background: var(--floe-raised); color: var(--beak); font-family: var(--font-display); font-size: 28px; font-weight: 800; }
+.profile-setup-shell { display: flex; flex-direction: column; align-items: center; padding: 20px 24px 40px; background-image: var(--gradient-night); }
+.profile-setup-header { display: flex; width: min(1100px,100%); align-items: center; justify-content: space-between; }
+.profile-setup-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--snow); font-size: 20px; font-weight: 800; letter-spacing: -.06em; text-decoration: none; }
+.profile-setup-brand img { width: 36px; height: 36px; object-fit: contain; }
+.profile-setup-brand b { color: var(--beak); }
+.profile-setup-signout { padding: 9px 13px; border: 1px solid var(--work-line); border-radius: 11px; background: var(--floe); color: var(--snow); font: inherit; font-size: 12px; cursor: pointer; }
+.profile-setup-card { width: min(620px,100%); margin: auto; padding: clamp(22px,5vw,42px); border: 1px solid var(--work-line); border-radius: 24px; background: color-mix(in oklab,var(--floe) 94%,transparent); box-shadow: var(--shadow-float); }
+.profile-setup-kicker { margin-bottom: 10px; color: var(--beak); font-size: 10px; font-weight: 800; letter-spacing: .17em; }
+.profile-setup-card h1 { margin: 0; color: var(--snow); font-family: var(--font-display); font-size: clamp(26px,5vw,36px); font-weight: 800; letter-spacing: -.035em; line-height: 1.1; }
+.profile-setup-intro { margin: 10px 0 24px; color: var(--work-muted); font-size: 14px; line-height: 1.55; }
+.profile-setup-form { gap: 13px; }
+.profile-setup-form .form-two-col { gap: 12px; }
+.profile-setup-form label { font-size: 12px; }
+.profile-setup-form input,.profile-setup-form textarea { min-height: 44px; }
+.profile-setup-submit { width: 100%; min-height: 48px; margin-top: 3px; gap: 10px; }
+.profile-setup-error { margin: 0; color: var(--krill); font-size: 12px; line-height: 1.5; }
+.profile-setup-privacy { margin: 16px 0 0; color: var(--work-muted); font-size: 11px; text-align: center; }
+
 .workspace-sidebar {
   position: sticky;
   top: 0;

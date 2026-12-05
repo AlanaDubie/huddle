@@ -197,6 +197,7 @@ export default function HuddleWorkspace({ user, onSignOut }) {
   const [projectFormOpen, setProjectFormOpen] = useState(false)
   const [joinFormOpen, setJoinFormOpen] = useState(false)
   const [profileFormOpen, setProfileFormOpen] = useState(false)
+  const [profileLoadState, setProfileLoadState] = useState('loading')
   const [joinError, setJoinError] = useState('')
   const [notice, setNotice] = useState('')
   const [inviteCodeCopied, setInviteCodeCopied] = useState(false)
@@ -210,12 +211,12 @@ export default function HuddleWorkspace({ user, onSignOut }) {
   const [sentInvites, setSentInvites] = useState([])
   const [profile, setProfile] = useState(() => ({
     name: user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Huddle member',
-    bio: 'Here to meet good people and make something together.',
-    role: 'Maker',
-    skills: 'Collaboration, ideas',
-    availability: 'Weekends',
-    experience: 'Just getting started',
-    interests: 'Games, creative projects',
+    bio: '',
+    role: '',
+    skills: '',
+    availability: '',
+    experience: '',
+    interests: '',
     link: '',
   }))
   const activeEvent = events.find((event) => event.id === activeEventId) || events[0]
@@ -224,6 +225,7 @@ export default function HuddleWorkspace({ user, onSignOut }) {
   useEffect(() => {
     let cancelled = false
     async function loadUserData() {
+      setProfileLoadState('loading')
       const [projectsResult, profileResult, membershipsResult, requestsResult, invitesResult] = await Promise.all([
         supabase.from('projects').select('*').order('created_at', { ascending: false }),
         supabase.from('user_profiles').select('*').eq('id', user.id).maybeSingle(),
@@ -232,8 +234,9 @@ export default function HuddleWorkspace({ user, onSignOut }) {
         supabase.from('team_invites').select('invitee_id').eq('inviter_id', user.id),
       ])
       if (cancelled) return
-      const errors = [projectsResult.error, profileResult.error, membershipsResult.error, requestsResult.error, invitesResult.error].filter(Boolean)
+      const errors = [projectsResult.error, membershipsResult.error, requestsResult.error, invitesResult.error].filter(Boolean)
       if (errors.length) setNotice(`Some Huddle data could not load. Check your Supabase schema and RLS setup: ${errors[0].message}`)
+      if (profileResult.error) setNotice(`Your profile could not load: ${profileResult.error.message}`)
       const savedRows = projectsResult.data || []
       setEvents((current) => current.map((event) => {
         const loadedForEvent = savedRows.filter((row) => row.event_slug === event.id).map(projectFromRow)
@@ -244,6 +247,7 @@ export default function HuddleWorkspace({ user, onSignOut }) {
         const row = profileResult.data
         setProfile({ name: row.name, bio: row.bio, role: row.role, skills: (row.skills || []).join(', '), availability: row.availability, experience: row.experience, interests: (row.interests || []).join(', '), link: row.portfolio_url })
       }
+      setProfileLoadState(profileResult.data ? 'ready' : 'required')
       setEventStatuses(Object.fromEntries((membershipsResult.data || []).map((membership) => [membership.event_slug, membership.status])))
       setSentRequests((requestsResult.data || []).map((request) => String(request.project_id)))
       setSentInvites((invitesResult.data || []).map((invite) => invite.invitee_id))
@@ -440,26 +444,29 @@ export default function HuddleWorkspace({ user, onSignOut }) {
       link: String(form.get('link')).trim(),
     }
     setProfileSaving(true)
-    const { error } = await supabase.from('user_profiles').upsert({
-      id: user.id,
-      name: updatedProfile.name,
-      bio: updatedProfile.bio,
-      role: updatedProfile.role,
-      skills: updatedProfile.skills.split(',').map((value) => value.trim()).filter(Boolean),
-      availability: updatedProfile.availability,
-      experience: updatedProfile.experience,
-      interests: updatedProfile.interests.split(',').map((value) => value.trim()).filter(Boolean),
-      portfolio_url: updatedProfile.link,
-      updated_at: new Date().toISOString(),
-    }, { onConflict: 'id' })
-    setProfileSaving(false)
-    if (error) {
+    try {
+      const { error } = await supabase.from('user_profiles').upsert({
+        id: user.id,
+        name: updatedProfile.name,
+        bio: updatedProfile.bio,
+        role: updatedProfile.role,
+        skills: updatedProfile.skills.split(',').map((value) => value.trim()).filter(Boolean),
+        availability: updatedProfile.availability,
+        experience: updatedProfile.experience,
+        interests: updatedProfile.interests.split(',').map((value) => value.trim()).filter(Boolean),
+        portfolio_url: updatedProfile.link,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'id' })
+      if (error) throw error
+      setProfile(updatedProfile)
+      setProfileLoadState('ready')
+      setProfileFormOpen(false)
+      setNotice(profileLoadState === 'required' ? 'Profile saved. Welcome to Huddle!' : 'Your profile was saved.')
+    } catch (error) {
       setNotice(`Could not save your profile: ${error.message}`)
-      return
+    } finally {
+      setProfileSaving(false)
     }
-    setProfile(updatedProfile)
-    setProfileFormOpen(false)
-    setNotice('Your profile was saved.')
   }
 
   async function saveEventStatus(status) {
@@ -483,6 +490,34 @@ export default function HuddleWorkspace({ user, onSignOut }) {
   async function signOut() {
     const error = await onSignOut()
     if (error) setNotice(error.message)
+  }
+
+  if (profileLoadState === 'loading') {
+    return <main className="profile-setup-loading"><span className="profile-setup-mark">h</span><p>Getting your Huddle ready…</p></main>
+  }
+
+  if (profileLoadState !== 'ready') {
+    return (
+      <main className="profile-setup-shell">
+        <header className="profile-setup-header"><a className="profile-setup-brand" href="#home"><img src="/penguin-icon.png" alt="" /><span>hud<b>dle</b></span></a><button className="profile-setup-signout" type="button" onClick={signOut}>Sign out</button></header>
+        <section className="profile-setup-card" aria-labelledby="profile-setup-title">
+          <div className="profile-setup-kicker">ONE QUICK INTRO</div>
+          <h1 id="profile-setup-title">Let’s set up your profile.</h1>
+          <p className="profile-setup-intro">A little about you helps the right teammates find you. You can update this anytime.</p>
+          <form className="workspace-form profile-setup-form" onSubmit={submitProfile}>
+            <label>Your name<input name="name" required maxLength="60" autoComplete="name" defaultValue={profile.name} placeholder="e.g. Alex Morgan" /></label>
+            <div className="form-two-col"><label>Your role<input name="role" required maxLength="60" defaultValue={profile.role} placeholder="e.g. Product designer" /></label><label>Availability<input name="availability" required maxLength="60" defaultValue={profile.availability} placeholder="e.g. Weekends" /></label></div>
+            <label>Skills<input name="skills" required maxLength="240" defaultValue={profile.skills} placeholder="Figma, React, research" /><small>Separate skills with commas.</small></label>
+            <label>Short bio <span className="optional-label">Optional</span><textarea name="bio" maxLength="180" rows="3" defaultValue={profile.bio} placeholder="What do you enjoy making with a team?" /></label>
+            <div className="form-two-col"><label>Interests <span className="optional-label">Optional</span><input name="interests" maxLength="160" defaultValue={profile.interests} placeholder="Games, community tools" /></label><label>Experience <span className="optional-label">Optional</span><input name="experience" maxLength="60" defaultValue={profile.experience} placeholder="New, intermediate…" /></label></div>
+            <label>Portfolio link <span className="optional-label">Optional</span><input name="link" type="url" maxLength="240" placeholder="https://" defaultValue={profile.link} /></label>
+            {notice && <p className="profile-setup-error" role="alert">{notice}</p>}
+            <button className="primary-button profile-setup-submit" type="submit" disabled={profileSaving}>{profileSaving ? 'Saving your profile…' : 'Save profile and continue'}<span aria-hidden="true">→</span></button>
+          </form>
+          <p className="profile-setup-privacy">Your profile is visible to Huddle members in shared events.</p>
+        </section>
+      </main>
+    )
   }
 
   return (
