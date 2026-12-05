@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CrewCue – proposed layout</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+:root{--bg:#FDFCF7;--rail:#F1EEE5;--surf:#FFFEFB;--line:#E6E2D5;--ink:#232B22;--mute:#7D7A6E;--green:#66754B;--sel:#E8EADB;--tag:#F0EDE3;--sh:0 12px 40px rgba(40,40,20,.14);color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1B1D18;--rail:#14160F;--surf:#22251E;--line:#33372C;--ink:#ECEBE2;--mute:#9C9A8C;--green:#8FA06B;--sel:#2E3326;--tag:#2B2E25;--sh:0 12px 40px rgba(0,0,0,.5);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1B1D18;--rail:#14160F;--surf:#22251E;--line:#33372C;--ink:#ECEBE2;--mute:#9C9A8C;--green:#8FA06B;--sel:#2E3326;--tag:#2B2E25;--sh:0 12px 40px rgba(0,0,0,.5);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*{box-sizing:border-box}
+body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 "Plus Jakarta Sans",system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{display:flex;height:100%}
+.rail{width:68px;background:var(--rail);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 0;position:relative}
+.ev{width:44px;height:44px;border-radius:14px;border:0;font-size:20px;display:grid;place-items:center;position:relative;transition:.15s}
+.ev:hover,.ev.on{border-radius:12px;box-shadow:0 0 0 2px var(--green)}
+.ev.on::before{content:"";position:absolute;left:-12px;width:4px;height:22px;border-radius:0 4px 4px 0;background:var(--green)}
+.add{width:44px;height:44px;border-radius:14px;border:1.5px dashed var(--line);background:none;font-size:22px;color:var(--green)}
+.add:hover{background:var(--sel)}
+.sp{flex:1}
+.av{width:38px;height:38px;border-radius:50%;background:#E8C4A8;color:#5A4636;border:0;font-weight:700}
+.tip{position:absolute;left:60px;background:var(--ink);color:var(--bg);font-size:12px;padding:4px 8px;border-radius:6px;white-space:nowrap;pointer-events:none;opacity:0;z-index:5}
+.ev:hover .tip,.add:hover .tip,.bell:hover .tip{opacity:1}
+.rail .bell{width:44px;height:44px;border-radius:14px;background:var(--tag);border:0;font-size:18px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:18px;padding:0 24px;height:60px;border-bottom:1px solid var(--line);position:relative}
+.top h1{font-size:16px;margin:0;font-weight:700}
+.tabs{display:flex;gap:4px;flex:1}
+.tab{background:none;border:0;padding:7px 14px;border-radius:9px;color:var(--mute);font-weight:600}
+.tab.on{background:var(--sel);color:var(--ink)}
+.bell{position:relative;background:none;border:1px solid var(--line);border-radius:10px;width:38px;height:38px;font-size:16px}
+.bell b{position:absolute;top:-6px;right:-6px;background:#D9A25F;color:#3b2a0e;border-radius:10px;font-size:11px;padding:1px 6px}
+.btn{background:var(--green);color:#fff;border:0;border-radius:11px;padding:10px 16px;font-weight:700}
+.btn.ghost{background:var(--surf);color:var(--ink);border:1px solid var(--line)}
+.btn.sm{padding:7px 12px;font-size:12.5px;border-radius:9px}
+.body{padding:22px 24px;overflow:auto;flex:1}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.filters input,.chip{border:1px solid var(--line);background:var(--surf);color:var(--ink);border-radius:11px;padding:9px 13px;font:inherit}
+.filters input{flex:1;min-width:160px}
+.chip{color:var(--mute)}
+h2{font-size:15px;margin:0 0 12px;display:flex;justify-content:space-between;font-weight:600}
+h2 span{font-size:12px;color:var(--mute);font-weight:400}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:14px}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:13px;display:flex;flex-direction:column;gap:9px}
+.img{height:100px;border-radius:10px;display:grid;place-items:center;font-size:34px}
+.card h3{margin:6px 0 0;font-size:14px}
+.meta{font-size:11.5px;color:var(--mute)}
+.desc{font-size:12.5px;color:var(--mute);min-height:36px}
+.tags{display:flex;gap:5px;flex-wrap:wrap}
+.tag{background:var(--tag);border-radius:8px;padding:5px 9px;font-size:11.5px}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:auto}
+.pill{background:var(--sel);color:var(--green);border-radius:8px;padding:5px 9px;font-size:11.5px;font-weight:600}
+.pa{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:16px}
+.row{display:flex;gap:6px;margin:10px 0 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:11px;overflow:hidden;margin-bottom:20px}
+.seg button{background:var(--surf);border:0;padding:8px 14px;font-size:12.5px;font-weight:600;color:var(--mute)}
+.seg button.on{background:var(--sel);color:var(--ink)}
+.ov{position:fixed;inset:0;background:rgba(20,20,10,.45);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.ov.show{display:flex}
+.modal{background:var(--surf);border:1px solid var(--line);border-radius:20px;padding:26px;width:min(420px,100%);max-height:92vh;overflow:auto;box-shadow:var(--sh)}
+.modal h3{margin:0 0 4px;font-size:20px}
+.modal p{margin:0 0 16px;color:var(--mute);font-size:13px}
+.modal input{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:11px;padding:12px 14px;font:inherit;margin-bottom:10px}
+.modal .btn{width:100%}
+.link{background:none;border:0;color:var(--green);font-weight:600;font-size:12.5px;margin-top:14px;padding:0}
+.panel{position:fixed;left:76px;bottom:64px;width:min(340px,calc(100vw - 92px));background:var(--surf);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh);padding:12px;display:none;z-index:10}
+.panel.show{display:block}
+.item{display:flex;gap:10px;align-items:center;padding:10px 4px;border-top:1px solid var(--line)}
+.item div:nth-child(2){flex:1;font-size:12.5px}
+.item small{display:block;color:var(--mute)}
+.menu{position:absolute;left:62px;bottom:14px;width:210px;background:var(--surf);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);padding:6px;display:none;z-index:10}
+.menu.show{display:block}
+.menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 10px;border-radius:8px;font-size:13px}
+.menu button:hover{background:var(--sel)}
+.scope-note{padding:8px 10px;color:var(--mute);font-size:11px;line-height:1.45}
+.note{margin-top:22px;background:var(--rail);border-radius:12px;padding:12px 16px;font-size:12px;color:var(--mute)}
+.up{display:flex;gap:10px;align-items:center;background:var(--sel);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:12.5px}
+.up span{flex:1}
+.up button{background:none;border:0;color:var(--mute);font-size:18px;line-height:1}
+.bn{position:relative;overflow:hidden;display:flex;align-items:flex-end;gap:18px;min-height:176px;padding:24px 26px;margin-bottom:22px;border-radius:20px;color:#fff;background:linear-gradient(120deg,var(--a),var(--b))}
+.bn::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.38),transparent 65%);pointer-events:none}
+.bn>*{position:relative;z-index:1}
+.bn .deco{position:absolute;right:-6px;top:-24px;font-size:180px;line-height:1;opacity:.2;transform:rotate(-12deg);pointer-events:none}
+.lg{width:76px;height:76px;flex:none;border-radius:20px;border:3px solid rgba(255,255,255,.92);display:grid;place-items:center;font-size:38px}
+.bh{font-size:30px;font-weight:800;letter-spacing:-.6px;line-height:1.1}
+.bn p{margin:6px 0 14px;font-size:13.5px;opacity:.92;max-width:500px}
+.bf{display:flex;gap:8px;flex-wrap:wrap}
+.pl{background:rgba(255,255,255,.22);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600}
+.pl.warn{background:#F3E3C6;color:#5e4210}
+.bn .inv{position:absolute;top:16px;right:16px;z-index:2;background:rgba(255,255,255,.92);color:#232B22;border:0;border-radius:10px;padding:7px 13px;font-weight:700;font-size:12.5px}
+.bn{flex-direction:column;align-items:stretch;gap:22px;min-height:0;padding:26px 28px 22px}
+.bt{display:flex;gap:20px;align-items:flex-start}
+.bm{flex:1;min-width:0}
+.eye{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;opacity:.72;margin-bottom:6px}
+.bn .bh{font-size:34px;letter-spacing:-.8px}
+.bn p{margin:8px 0 0;font-size:14px;line-height:1.5;opacity:.88;max-width:520px}
+.bact{display:flex;align-items:center;gap:6px}
+.bact a{padding:7px 10px;border-radius:9px;font-size:12.5px;font-weight:600;opacity:.85}
+.bact a:hover{background:rgba(255,255,255,.16);opacity:1}
+.bn .inv{position:static;margin-left:4px}
+.bfacts{display:flex;border-top:1px solid rgba(255,255,255,.2);padding-top:16px}
+.fact{display:flex;flex-direction:column;gap:1px;padding:0 28px;border-left:1px solid rgba(255,255,255,.2)}
+.fact:first-child{padding-left:0;border-left:0}
+.fact span{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.65}
+.fact b{font-size:22px;font-weight:800;letter-spacing:-.4px;line-height:1.2}
+.fact i{font-style:normal;font-size:12.5px;opacity:.75}
+.fact.due b{color:#FFD9A0}
+.event-status{display:flex;justify-content:space-between;align-items:center;gap:18px;background:var(--sel);border:1px solid var(--line);border-radius:13px;padding:12px 16px;margin:-8px 0 18px}
+.event-status-copy strong{display:block;font-size:13px}.event-status-copy small{display:block;margin-top:2px;color:var(--mute);font-size:11.5px}
+.status-control{position:relative;flex:none}.status-change,.status-fixed{display:inline-flex;align-items:center;gap:9px;min-height:38px;padding:0 13px;border:1px solid var(--line);border-radius:10px;background:var(--surf);color:var(--ink);font-weight:700;font-size:12px;white-space:nowrap}
+.status-change{cursor:pointer}.status-change:hover{border-color:var(--green)}.status-change .sdot,.status-fixed .sdot{width:8px;height:8px;border-radius:50%;background:#a0ae72}.status-change .arrow{color:var(--mute)}
+.status-fixed{background:var(--tag);color:var(--mute);cursor:default}.status-fixed .sdot{background:#849078}.status-auto{font-size:10px;font-weight:600;color:var(--mute)}
+.status-menu{position:absolute;z-index:15;right:0;top:calc(100% + 7px);width:min(300px,calc(100vw - 110px));padding:7px;border:1px solid var(--line);border-radius:13px;background:var(--surf);box-shadow:var(--sh)}
+.status-menu[hidden]{display:none}.status-menu-label{padding:8px 9px 5px;color:var(--mute);font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.status-option{display:block;width:100%;padding:9px;border:0;border-radius:9px;background:transparent;text-align:left}.status-option:hover,.status-option[aria-checked="true"]{background:var(--sel)}.status-option strong{display:block;font-size:12px}.status-option small{display:block;margin-top:2px;color:var(--mute);font-size:10.5px}
+.status-menu-note{margin:5px 9px 7px;padding-top:8px;border-top:1px solid var(--line);color:var(--mute);font-size:10px;line-height:1.45}
+button:focus-visible{outline:3px solid #D9A25F;outline-offset:2px}
+@media(max-width:700px){.bt{flex-wrap:wrap}.bact{width:100%}.fact{padding:0 14px}.fact b{font-size:18px}}
+@media(max-width:700px){.event-status{align-items:flex-start;flex-direction:column;gap:10px}.status-menu{left:0;right:auto}}
+@media(max-width:620px){.bn{padding:18px;min-height:160px}.bh{font-size:22px}.lg{width:56px;height:56px;font-size:28px}.bn .deco{font-size:120px}}
+.pj{max-width:640px}
+.pjimg{height:200px;border-radius:16px;display:grid;place-items:center;font-size:72px;margin:0 0 18px}
+.pjt{font-size:28px;font-weight:800;letter-spacing:-.5px;margin:0 0 8px}
+.pjd{color:var(--mute);font-size:14px;line-height:1.6;margin:0 0 24px}
+.roles{display:grid;gap:8px;margin-bottom:24px}
+.role{display:flex;justify-content:space-between;align-items:center;background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-weight:600;font-size:13.5px}
+.fld{margin-bottom:22px}
+.fld label{display:block;font-size:12.5px;font-weight:700;margin-bottom:8px}
+.fld em{font-weight:400;color:var(--mute);font-style:normal;margin-left:6px}
+.in{width:100%;border:1px solid var(--line);background:var(--surf);color:var(--ink);border-radius:11px;padding:11px 13px;font:inherit;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.opt{background:var(--surf);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:600;color:var(--mute)}
+.opt.on{background:var(--sel);color:var(--ink);border-color:var(--green)}
+.tag button{background:none;border:0;margin-left:6px;color:var(--mute);padding:0}
+.ci{border:1px dashed var(--line);background:none;color:var(--ink);border-radius:8px;padding:5px 9px;font:inherit;font-size:12px;min-width:150px}
+.bn a{color:#fff;text-decoration:none}
+.bn a.pl:hover{background:rgba(255,255,255,.36)}
+.hint{margin:6px 4px 8px;font-size:12px;color:var(--mute)}
+.pcard{cursor:pointer;gap:12px;padding:16px;transition:border-color .15s,transform .15s}
+.pcard:hover{border-color:var(--green);transform:translateY(-2px)}
+.ph{display:flex;gap:12px;align-items:center}
+.pn{font-weight:700;font-size:15px;line-height:1.25}
+.pr{font-size:12.5px;color:var(--green);font-weight:600}
+.pav{font-size:12px;color:var(--mute);font-weight:500}
+.pfoot{border-top:1px solid var(--line);padding-top:12px;margin-top:auto;display:flex;justify-content:space-between;align-items:center}
+.sdot{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600}
+.sdot::before{content:"";width:8px;height:8px;border-radius:50%;background:#7FB069}
+.sdot.off{color:var(--mute)}.sdot.off::before{background:var(--mute)}
+.pm{width:min(500px,100%);padding:0;overflow:hidden}
+.pcv{height:92px;position:relative}
+.pcx{position:absolute;right:14px;top:14px;border:0;background:rgba(255,255,255,.72);color:#232B22;border-radius:50%;width:32px;height:32px;font-size:18px}
+.pmb{padding:0 26px 24px}
+.pmav{width:80px;height:80px;font-size:30px;border:4px solid var(--surf);margin-top:-40px;position:relative;z-index:2;box-shadow:0 4px 12px rgba(0,0,0,.14)}
+.pmh .sdot{background:var(--bg);border:1px solid var(--line);padding:6px 12px;border-radius:999px;margin-top:6px}
+.pmh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:10px 0 12px}
+.pmn{margin:0 0 2px;font-size:22px}
+.pmbio{margin:0 0 18px;color:var(--mute);font-size:14px;line-height:1.55}
+.pmg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+.pmg>div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.pmg b{display:block;font-size:14px;margin-top:2px}
+.lb{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);display:block;margin-bottom:6px}
+.pma{display:flex;gap:10px;margin-top:22px}.pma .btn{flex:1}
+.dv{width:28px;height:2px;border-radius:2px;background:var(--line);flex:none}
+.project-modal{width:min(560px,100%);padding:0;overflow:hidden}
+.project-modal[role="dialog"]{max-height:min(90vh,780px)}
+.project-modal-cover{height:150px;position:relative;display:grid;place-items:center;font-size:64px}
+.project-modal-cover .pcx{right:14px;top:14px;z-index:2}
+.project-modal-body{padding:21px 26px 25px;max-height:calc(90vh - 150px);overflow:auto}
+.project-modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.project-modal-title{margin:0;font-size:23px;font-weight:800;letter-spacing:-.45px;line-height:1.15}
+.project-modal-owner{margin:5px 0 0;color:var(--mute);font-size:12px}
+.project-modal-status{flex:none;border-radius:8px;background:var(--sel);color:var(--green);padding:6px 9px;font-size:11px;font-weight:700}
+.project-modal-status.full{background:var(--tag);color:var(--mute)}
+.project-modal-desc{margin:0 0 18px;color:var(--mute);font-size:13.5px;line-height:1.6}
+.project-modal-section{margin-top:17px}
+.project-modal-section h4{margin:0 0 8px;font-size:12px;font-weight:750}
+.project-modal .roles{margin:0;gap:7px}
+.project-modal .role{padding:10px 12px;font-size:12.5px}
+.project-modal .role em{color:var(--green);font-size:11px;font-style:normal;font-weight:700}
+.project-modal .role em.full{color:var(--mute)}
+.project-modal .tags .tag{font-size:11px}
+.project-modal-actions{display:flex;gap:9px;margin-top:22px}
+.project-modal-actions .btn{flex:1}
+.project-modal-note{margin:9px 0 0;color:var(--mute);font-size:11px;text-align:center}
+@media(max-width:520px){.project-modal-cover{height:118px}.project-modal-body{padding:18px 17px 20px;max-height:calc(90vh - 118px)}.project-modal-title{font-size:20px}.project-modal-desc{font-size:13px}}
+.evchip{align-self:flex-start;background:var(--tag);border:0;border-radius:8px;padding:4px 9px;font-size:11.5px;cursor:pointer}
+.evchip:hover{background:var(--sel)}
+@media(max-width:620px){.top{padding:0 12px;gap:8px}.tab{padding:7px 9px}.top .btn{padding:9px 11px}.rail{width:56px}.body{padding:16px 12px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="rail" id="rail" aria-label="Events"></nav>
+  <div class="menu" id="menu"><button id="goProfile">Profile</button><div class="scope-note">Status is set separately inside each event.</div><button id="theme">Toggle dark mode</button></div>
+  <main class="main">
+    <header class="top">
+      <h1 id="evName"></h1>
+      <div class="tabs" id="tabs"></div>
+      
+      <button class="btn" id="newProj">+ New project</button>
+      <div class="panel" id="panel">
+        <div class="seg" style="margin-bottom:6px"><button class="on" data-p="inv">Project invites</button><button data-p="req">Join requests</button></div>
+        <div id="panelBody"></div>
+      </div>
+    </header>
+    <section class="body" id="view"></section>
+  </main>
+</div>
+
+<div class="ov" id="perOv"><div class="modal pm" id="perM"></div></div>
+<div class="ov" id="projectDetailOv"><div class="modal project-modal" id="projectDetailM" role="dialog" aria-modal="true" aria-labelledby="projectDetailTitle" tabindex="-1"></div></div>
+<div class="ov" id="joinOv"><div class="modal" id="joinM"></div></div>
+<div class="ov" id="projOv"><div class="modal">
+  <h3>New project</h3><p>It will be visible to everyone in this event.</p>
+  <input placeholder="Project name"><input placeholder="Short description"><input placeholder="Roles needed (e.g. 3D artist, Sound)"><input placeholder="Deadline">
+  <button class="btn" data-close>Post project</button>
+</div></div>
+
+<script>
+const EV=[
+ {i:'🎮',n:'CPP Game Jam',c:'#DDE3CC',p:[['🌙','Moonlight Motel','Alex · Due Oct 15','A cozy spooky game about running a motel for ghosts.',['3D artist wanted','Sound wanted'],'2 spots open','#E6DEEC'],['📦','Tiny Planet Delivery','Jamie · Due Oct 15','A short puzzle game about packages between tiny planets.',['Programmer wanted'],'1 spot open','#DAE6E6'],['🐙','Octo Kitchen','Priya · Due Oct 15','Frantic co-op cooking with too many arms.',['UI artist wanted'],'Full','#EFDFD4']]},
+ {i:'🎨',n:'Fall Creative Jam',c:'#EFDFD4',p:[['🍂','Leaf Letters','Sam · Due Nov 10','An animated typography zine.',['Animator wanted'],'1 spot open','#EFDFD4']]},
+ {i:'💡',n:'Student Ideas Weekend',c:'#DCE6EA',p:[['♻️','Swap Shelf','Dee · Due Nov 16','A campus item-swapping app.',['Designer wanted','Dev wanted'],'2 spots open','#DCE6EA']]}];
+const PPL=[['M','Maya Chen','3D Artist','Blender · ZBrush · Substance','10 hrs/wk','Looking for a team','#E6DEEC'],['D','Dev Patel','Programmer','C# · Unity · Python','5–10 hrs/wk','Looking for a team','#DAE6E6'],['S','Sarah Lee','Sound Designer','FMOD · Ableton','Weekends','Just browsing','#EFDFD4'],['J','James Ortiz','UI Artist','Figma · Illustrator','Evenings','On a team','#DCE6EA']];
+const INV=[['Sarah Lee','invited you to join Octo Kitchen','CPP Game Jam'],['Jamie','invited you to join Tiny Planet Delivery','CPP Game Jam']];
+const REQ=[['Dev Patel','wants to join Moonlight Motel as Programmer','CPP Game Jam'],['Maya Chen','wants to join Moonlight Motel as 3D artist','CPP Game Jam']];
+let ev=0,tab='projects',pn='inv',eventStatuses={},hf='All',pv=null,pp=null;
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+const PEOPLE_STATUS={0:{M:'Looking for a team',D:'Looking for a team',S:'Just browsing',J:'On a team'},1:{M:'Just browsing',D:'Looking for a team',S:'Looking for a team',J:'On a team'},2:{M:'Looking for a team',D:'Just browsing',S:'Looking for a team',J:'Looking for a team'}};
+function rail(){$('#rail').innerHTML=`<button class="ev home ${ev==-1?'on':''}" data-e="-1" style="background:var(--sel)">🗂️<span class="tip">My projects</span></button><div class="dv"></div>`+EV.map((e,k)=>`<button class="ev ${k==ev?'on':''}" data-e="${k}" style="background:${e.c}">${e.i}<span class="tip">${e.n}</span></button>`).join('')+`<div class="dv"></div><button class="ev ${ev==-2?'on':''}" data-e="-2" style="background:var(--tag)">🧭<span class="tip">Explore events</span></button><button class="add" id="addEv">＋<span class="tip">Join or create event</span></button><div class="sp"></div><button class="bell" id="bell" aria-label="Inbox">🔔<b id="badge">4</b><span class="tip">Inbox</span></button><button class="av" id="avBtn">A</button>`;
+ all('.ev').forEach(b=>b.onclick=()=>{ev=+b.dataset.e;pv=null;pp=null;render()});
+ $('#addEv').onclick=()=>openJoin();
+ $('#avBtn').onclick=()=>{$('#panel').classList.remove('show');$('#menu').classList.toggle('show')};
+ $('#bell').onclick=()=>{$('#menu').classList.remove('show');$('#panel').classList.toggle('show');panel()}}
+function card(p,i){const full=p[5]=='Full';return `<article class="card"><div class="img" style="background:${p[6]}">${p[0]}</div><h3>${p[1]}</h3><div class="meta">${p[2].split(' · ')[0]}</div><div class="desc">${p[3]}</div><div class="tags">${p[4].map(t=>`<span class="tag">${t}</span>`).join('')}</div><div class="foot">${full?'<span class="pill" style="color:var(--mute)">Full</span>':'<span></span>'}<button class="btn ghost sm" data-v="${i}">${full?'View':'View project'}</button></div></article>`}
+const PPD={'Maya Chen':{roles:['3D artist'],bio:'Stylized props and cozy, spooky environments. Happy to join a small team that wants a distinct look.',skills:['Blender','ZBrush','Substance'],avail:'10 hrs/wk',exp:'Advanced',int:['Environment art','Games','Horror']},'Dev Patel':{roles:['Programmer','Tech artist'],bio:'Gameplay and tools programmer. Unity all day.',skills:['C#','Unity','Python'],avail:'5–10 hrs/wk',exp:'Intermediate',int:['Tools','VR']},'Sarah Lee':{roles:['Sound designer'],bio:'Foley, music, and mixing for small games.',skills:['FMOD','Ableton'],avail:'Weekends',exp:'',int:[]},'James Ortiz':{roles:['UI artist'],bio:'Clean interfaces and icon sets.',skills:['Figma','Illustrator'],avail:'Evenings',exp:'Beginner',int:['Typography']}};
+function person(p,i){const d=PPD[p[1]],status=PEOPLE_STATUS[ev]?.[p[0]]||'Just browsing',off=status=='On a team',canInvite=status=='Looking for a team',sk=d.skills.slice(0,3),more=d.skills.length-3;
+ return `<article class="card pcard" data-pp="${i}"><div class="ph"><div class="pa" style="width:48px;height:48px;font-size:18px;background:${p[6]}">${p[0]}</div><div><div class="pn">${p[1]}</div><div class="pr">${d.roles.join(' · ')}</div></div></div><div class="pav">◷ ${d.avail}</div><div class="tags">${sk.map(t=>`<span class="tag">${t}</span>`).join('')}${more>0?`<span class="tag" style="color:var(--mute)">+${more}</span>`:''}</div><div class="pfoot"><span class="sdot ${status=='Just browsing'?'off':''}">${status}</span><button class="btn ghost sm" data-ci ${!canInvite?'disabled style="opacity:.45"':''}>${canInvite?'Invite':off?'On a team':'Browsing'}</button></div></article>`}
+function personView(i){const p=PPL[i],d=PPD[p[1]],status=PEOPLE_STATUS[ev]?.[p[0]]||'Just browsing',off=status=='On a team',canInvite=status=='Looking for a team',tg=a=>`<div class="tags">${a.map(t=>`<span class="tag">${t}</span>`).join('')}</div>`;
+ $('#perM').innerHTML=`<div class="pcv" style="background:linear-gradient(135deg,color-mix(in srgb,${p[6]} 65%,#66754B),color-mix(in srgb,${p[6]} 35%,#8FA06B))"><button class="pcx" data-close aria-label="Close">×</button></div><div class="pmb"><div class="pa pmav" style="background:${p[6]}">${p[0]}</div><div class="pmh"><div><h3 class="pmn">${p[1]}</h3><div class="pr">${d.roles.join(' · ')}</div></div><span class="sdot ${status=='Just browsing'?'off':''}">${status}</span></div><p class="pmbio">${d.bio}</p><div class="pmg"><div><span class="lb" style="margin:0">Availability</span><b>${d.avail}</b></div>${d.exp?`<div><span class="lb" style="margin:0">Experience</span><b>${d.exp}</b></div>`:''}</div><span class="lb">Skills</span>${tg(d.skills)}${d.int.length?`<span class="lb" style="margin-top:16px">Interests</span>${tg(d.int)}`:''}<div class="pma"><button class="btn" data-pi ${!canInvite?'disabled style="opacity:.5"':''}>${canInvite?'Invite to a project':off?'Already on a team':'Just browsing'}</button><button class="btn ghost" data-close>Close</button></div></div>`;
+ bind();all('[data-pi]').forEach(b=>b.onclick=()=>{b.textContent='Invite sent ✓';b.disabled=true});$('#perOv').classList.add('show')}
+function view(){if(ev==-1)return home();if(ev==-2)return explore();if(ev==-3)return profile();const e=EV[ev];if(pv!=null&&tab=='projects')return detail(e,pv);let h='';
+ if(tab=='projects')h=`<div class="filters"><input placeholder="Search projects"><span class="chip">Role ▾</span><span class="chip">Skill ▾</span><span class="chip">Availability ▾</span></div><h2>Looking for teammates</h2><div class="grid">${e.p.map(card).join('')}</div>`;
+ else if(tab=='people')h=`<div class="filters"><input placeholder="Search people"><span class="chip">Role ▾</span><span class="chip">Skill ▾</span><span class="chip">Availability ▾</span></div><h2>People in ${e.n} <span>${PPL.length} of 48 shown</span></h2><div class="grid">${PPL.map(person).join('')}</div>`;
+
+ $('#view').innerHTML=eventHead(e)+eventStatusPanel(ev)+h;bindEventStatus();
+ all('[data-cp]').forEach(b=>b.onclick=()=>{b.textContent='Copied ✓'});all('[data-v]').forEach(b=>b.onclick=()=>{pv=+b.dataset.v;view()});all('[data-pp]').forEach(c=>c.onclick=ev2=>{if(ev2.target.closest('button'))return;personView(+c.dataset.pp)});all('[data-ci]').forEach(b=>b.onclick=()=>{b.textContent='Invited ✓';b.disabled=true});all('[data-x]').forEach(b=>b.onclick=()=>{dis[EV[ev].n]=1;view()})}
+const PD={'Moonlight Motel':['You run a motel for ghosts after midnight. Check guests in, handle their haunted requests, and keep the place standing until sunrise. The core loop is prototyped in Unity and we need help with art and audio.',[['3D artist','1 spot'],['Sound designer','1 spot']],['Blender','Low-poly modeling','Audio mixing','FMOD'],true],'Tiny Planet Delivery':['A short puzzle game about delivering packages between tiny planets using gravity and a limited fuel supply. The design is done and we need someone to build it.',[['Programmer','1 spot']],['C#','Unity','Physics'],true],'Octo Kitchen':['Frantic co-op cooking where each player controls a different octopus arm. Chaos is the point.',[['UI artist','Full']],['Figma','Illustration'],false],'Leaf Letters':['An animated typography zine about autumn, with one short animation per letter.',[['Animator','1 spot']],['After Effects','Typography'],true],'Swap Shelf':['A campus app for swapping books, clothes, and small items instead of throwing them away.',[['Designer','1 spot'],['Developer','1 spot']],['Figma','React','Firebase'],false]};
+function detail(e,i){const p=e.p[i],d=PD[p[1]],full=p[5]=='Full',openRoles=d[1].filter(r=>r[1]!='Full');
+ $('#projectDetailM').innerHTML=`<div class="project-modal-cover" style="background:${p[6]}"><span aria-hidden="true">${p[0]}</span><button class="pcx" data-close aria-label="Close project details">×</button></div><div class="project-modal-body"><div class="project-modal-head"><div><h2 class="project-modal-title" id="projectDetailTitle">${p[1]}</h2><p class="project-modal-owner">Started by ${p[2].split(' · ')[0]} · ${p[2].split(' · ')[1]}</p></div><span class="project-modal-status ${full?'full':''}">${full?'Full':'Recruiting'}</span></div><p class="project-modal-desc">${d[0]}</p><section class="project-modal-section"><h4>Roles needed</h4><div class="roles">${d[1].map(r=>`<div class="role"><span>${r[0]}</span><em class="${r[1]=='Full'?'full':''}">${r[1]=='Full'?'Filled':r[1]+' open'}</em></div>`).join('')}</div></section><section class="project-modal-section"><h4>Skills</h4><div class="tags">${d[2].map(t=>`<span class="tag">${t}</span>`).join('')}</div></section><div class="project-modal-actions"><button class="btn" data-rq data-full="${full}">${full?'Join waitlist':'Request to join'}</button><button class="btn ghost" data-close>Close</button></div>${full?'<p class="project-modal-note">This team has filled its roles. You can join the waitlist for an opening.</p>':''}</div>`;
+ bind();all('[data-rq]').forEach(b=>b.onclick=()=>{b.textContent=b.dataset.full=='true'?'Added to waitlist ✓':'Request sent ✓';b.disabled=true});$('#projectDetailOv').classList.add('show');$('#projectDetailM').focus()}
+const PR={name:'Alex Morgan',bio:'CS student who likes building small, strange games. Looking for artists to team up with.',skills:['C#','Unity','Python'],roles:['Programmer'],interests:['Game development','VR'],avail:'5–10 hrs/wk',exp:'Intermediate'};
+const ROLES=['Programmer','3D artist','2D artist','Animator','Sound designer','UI/UX designer','Writer','Producer'];
+const fld=(l,o,b)=>`<div class="fld"><label>${l}${o?'<em>Optional</em>':''}</label>${b}</div>`;
+const chips=(k)=>`<div class="chips">${PR[k].map((t,i)=>`<span class="tag">${t}<button data-rm="${k}:${i}" aria-label="Remove">×</button></span>`).join('')}<input class="ci" data-add="${k}" placeholder="Type and press Enter"></div>`;
+const opts=(a,cur,at)=>`<div class="chips">${a.map(x=>`<button class="opt ${cur==x||(Array.isArray(cur)&&cur.includes(x))?'on':''}" ${at}="${x}">${x}</button>`).join('')}</div>`;
+function profile(){
+ $('#view').innerHTML=`<div class="pj"><h1 class="pjt">Your profile</h1><p class="pjd" style="margin-bottom:22px">This is what people in your events see when they look for teammates.</p>`
+ +fld('Name',0,`<input class="in" data-f="name" value="${PR.name}">`)
+ +fld('Roles',0,opts(ROLES,PR.roles,'data-role'))
+ +fld('Short bio',0,`<textarea class="in" rows="3" maxlength="160" data-f="bio">${PR.bio}</textarea>`)
+ +fld('Skills',0,chips('skills'))
+ +fld('Availability',0,opts(['Under 5 hrs/wk','5–10 hrs/wk','10+ hrs/wk','Weekends only'],PR.avail,'data-av'))
+ +fld('Experience',1,opts(['Beginner','Intermediate','Advanced'],PR.exp,'data-ex'))
+ +fld('Interests',1,chips('interests'))
+ +`<button class="btn" data-sv>Save profile</button></div>`;
+ all('[data-f]').forEach(i=>i.oninput=()=>{PR[i.dataset.f]=i.value});
+ all('[data-role]').forEach(b=>b.onclick=()=>{const r=b.dataset.role,a=PR.roles;a.includes(r)?a.splice(a.indexOf(r),1):a.push(r);profile()});
+ all('[data-av]').forEach(b=>b.onclick=()=>{PR.avail=b.dataset.av;profile()});
+ all('[data-ex]').forEach(b=>b.onclick=()=>{PR.exp=PR.exp==b.dataset.ex?'':b.dataset.ex;profile()});
+ all('[data-rm]').forEach(b=>b.onclick=()=>{const[k,i]=b.dataset.rm.split(':');PR[k].splice(+i,1);profile()});
+ all('[data-add]').forEach(i=>i.onkeydown=ev2=>{if(ev2.key=='Enter'&&i.value.trim()){const k=i.dataset.add;PR[k].push(i.value.trim());profile();$(`[data-add="${k}"]`).focus()}});
+ all('[data-sv]').forEach(b=>b.onclick=()=>{b.textContent='Saved ✓'})}
+const MY=[[0,0,'Leading','Owner · recruiting 2 roles'],[0,1,'Member','Programmer · team of 3'],[1,0,'Member','Animator · team of 2'],[2,0,'Pending','Applied as Designer · waiting on Dee']];
+function isOnEventTeam(eventIndex){return MY.some(m=>m[0]==eventIndex&&(m[2]=='Leading'||m[2]=='Member'))}
+function eventPersonStatus(eventIndex){return isOnEventTeam(eventIndex)?'On a team':eventStatuses[EV[eventIndex].n]||'Just browsing'}
+function eventStatusPanel(eventIndex){const e=EV[eventIndex],status=eventPersonStatus(eventIndex),onTeam=status=='On a team';
+ return `<section class="event-status" aria-label="Your status in ${e.n}"><div class="event-status-copy"><strong>Your status in ${e.n}</strong><small>${onTeam?'Your membership in a project team sets this automatically.':'This status is only for this event. People here can see it on your profile.'}</small></div>${onTeam?`<span class="status-fixed" role="status"><i class="sdot"></i>On a team <span class="status-auto">Automatic</span></span>`:`<div class="status-control"><button class="status-change" id="event-status-trigger-${eventIndex}" type="button" aria-expanded="false" aria-haspopup="menu" aria-controls="event-status-menu-${eventIndex}" data-status-toggle="${eventIndex}"><i class="sdot"></i><span id="event-status-label-${eventIndex}" aria-live="polite">${status}</span><span class="arrow" aria-hidden="true">▾</span></button><div class="status-menu" id="event-status-menu-${eventIndex}" role="menu" aria-labelledby="event-status-trigger-${eventIndex}" hidden><div class="status-menu-label">Choose your status</div><button class="status-option" type="button" role="menuitemradio" aria-checked="${status=='Looking for a team'}" data-status-choice="Looking for a team" data-event-index="${eventIndex}"><strong>Looking for a team</strong><small>Let people know you’re open to joining a project.</small></button><button class="status-option" type="button" role="menuitemradio" aria-checked="${status=='Just browsing'}" data-status-choice="Just browsing" data-event-index="${eventIndex}"><strong>Just browsing</strong><small>Explore people and projects without seeking a team.</small></button><p class="status-menu-note">When you join a project team, this changes to “On a team.” Project recruiting is managed separately.</p></div></div>`}</section>`}
+function bindEventStatus(){
+ all('[data-status-toggle]').forEach(trigger=>trigger.onclick=()=>{const index=+trigger.dataset.statusToggle,menu=$(`#event-status-menu-${index}`),open=trigger.getAttribute('aria-expanded')=='true';menu.hidden=open;trigger.setAttribute('aria-expanded',String(!open))});
+ all('[data-status-choice]').forEach(choice=>choice.onclick=()=>{const index=+choice.dataset.eventIndex,eventName=EV[index].n;eventStatuses[eventName]=choice.dataset.statusChoice;const menu=$(`#event-status-menu-${index}`),trigger=$(`#event-status-trigger-${index}`);$(`#event-status-label-${index}`).textContent=choice.dataset.statusChoice;menu.querySelectorAll('[data-status-choice]').forEach(item=>item.setAttribute('aria-checked',String(item===choice)));menu.hidden=true;trigger.setAttribute('aria-expanded','false');trigger.focus()})
+}
+document.addEventListener('click',event=>{if(event.target.closest('.event-status'))return;all('.status-menu').forEach(menu=>{menu.hidden=true});all('[data-status-toggle]').forEach(trigger=>trigger.setAttribute('aria-expanded','false'))});
+document.addEventListener('keydown',event=>{if(event.key=='Escape'){all('.status-menu').forEach(menu=>{menu.hidden=true});all('[data-status-toggle]').forEach(trigger=>trigger.setAttribute('aria-expanded','false'));all('.ov').forEach(overlay=>overlay.classList.remove('show'))}});
+function home(){const L=MY.filter(m=>hf=='All'||m[2]==hf);
+ $('#view').innerHTML=`<div class="seg">${['All','Leading','Member','Pending'].map(s=>`<button class="${s==hf?'on':''}" data-f="${s}">${s}</button>`).join('')}</div>`+['Leading','Member','Pending'].map(g=>{const r=L.filter(m=>m[2]==g);return r.length?`<h2>${g} <span>${r.length}</span></h2><div class="grid" style="margin-bottom:22px">${r.map(m=>{const e=EV[m[0]],p=e.p[m[1]];return `<article class="card"><div style="display:flex;gap:12px;align-items:center"><div class="pa" style="border-radius:12px;background:${p[6]}">${p[0]}</div><div><h3 style="margin:0">${p[1]}</h3><div class="meta">${m[3]}</div></div></div><button class="evchip" data-go="${m[0]}">${e.i} ${e.n}</button><div class="foot"><span class="pill" ${g=='Pending'?'style="color:var(--mute)"':''}>${g}</span><button class="btn ghost sm" data-go="${m[0]}" data-gp="${m[1]}">Open</button></div></article>`}).join('')}</div>`:''}).join('')+`<div class="note">Every project you’ve created, joined, or applied to, across all your events.</div>`;
+ all('[data-f]').forEach(b=>b.onclick=()=>{hf=b.dataset.f;home()});
+ all('[data-go]').forEach(b=>b.onclick=()=>{ev=+b.dataset.go;tab='projects';pv=b.dataset.gp!=null?+b.dataset.gp:null;render()})}
+const EXI={'CPP Game Jam':['A weekend game jam for CPP students. Form a team, pick a theme, and ship a playable game.','Oct 15','2–4',48],'Fall Creative Jam':['An online jam for art, animation, and design projects.','Nov 10','2–5',31],'Student Ideas Weekend':['Pitch a campus-impact idea and build a prototype with a team.','Nov 16','3–5',76],'Robotics Hack Night':['One night of hardware hacks, with parts provided.','Dec 4','2–3',22],'CS 4310 Study Squads':['Form study and project squads for Operating Systems.','End of term','3–4',60],'Film Fest Collabs':['Find crew for short films headed to campus festivals.','Jan 25','3–6',18]};
+const UPD={'CPP Game Jam':'Theme reveal Friday 6pm. Project deadline moved to Oct 15.','Fall Creative Jam':'Submissions open Nov 8 at 10am.','Student Ideas Weekend':'Pitch order will be posted Nov 14.'};
+const STAT={'CPP Game Jam':[48,17,31,9],'Fall Creative Jam':[31,10,21,4],'Student Ideas Weekend':[76,40,36,6]};
+const DAYS={'CPP Game Jam':12,'Fall Creative Jam':26,'Student Ideas Weekend':32};
+let dis={};
+const LK={'CPP Game Jam':['Discord','Rules'],'Fall Creative Jam':['Website']};
+const CV={'CPP Game Jam':['#46563A','#8FA06B'],'Fall Creative Jam':['#8C4F3D','#DDA284'],'Student Ideas Weekend':['#355E6E','#86B4C2']};
+function eventHead(e){const x=EXI[e.n],s=STAT[e.n],c=CV[e.n],code=e.n.split(' ').map(w=>w[0]).join('')+'26';
+ const up=dis[e.n]?'':`<div class="up"><span>📣 <b>Organizers:</b> ${UPD[e.n]}</span><button data-x aria-label="Dismiss">×</button></div>`;
+ const X=EXP.find(z=>z[1]==e.n);
+ return up+`<section class="bn" style="--a:${c[0]};--b:${c[1]}"><span class="deco">${e.i}</span><div class="bt"><div class="lg" style="background:${e.c}">${e.i}</div><div class="bm"><div class="eye">Hosted by ${X[2]}</div><div class="bh">${e.n}</div><p>${x[0]}</p></div><div class="bact">${(LK[e.n]||[]).map(l=>`<a href="#" onclick="return false">${l} ↗</a>`).join('')}<button class="inv" data-cp data-code="${code}">Copy invite code</button></div></div><div class="bfacts"><div class="fact due"><span>Deadline</span><b>${x[1]}</b><i>${DAYS[e.n]} days left</i></div><div class="fact"><span>Team size</span><b>${x[2]}</b><i>people per team</i></div><div class="fact"><span>Members</span><b>${s[0]}</b><i>in this event</i></div></div></section>`}
+const EXP=[['🎮','CPP Game Jam','CPP Game Dev Club',48,'Oct 3–15','#DDE3CC','Joined'],['🎨','Fall Creative Jam','Art & Design Club',31,'Nov 8–10 · Online','#EFDFD4','Joined'],['💡','Student Ideas Weekend','Innovation Hub',76,'Nov 15–16','#DCE6EA','Joined'],['🤖','Robotics Hack Night','IEEE Student Chapter',22,'Dec 4','#E6DEEC','Join'],['📚','CS 4310 Study Squads','Prof. Lin’s class',60,'All term','#DAE6E6','Code'],['🎬','Film Fest Collabs','VMA Club',18,'Jan 20–25','#EFE6C9','Join']];
+function explore(){$('#view').innerHTML=`<div class="filters"><input placeholder="Search events"><span class="chip">Type ▾</span><span class="chip">Date ▾</span></div><h2>Open events <span>Private events are joined with a code via the + button</span></h2><div class="grid">${EXP.map((x,k)=>`<article class="card"><div class="img" style="background:${x[5]};height:72px">${x[0]}</div><h3>${x[1]}</h3><div class="meta">${x[2]} · ${x[4]}</div><div class="desc" style="min-height:0">${EXI[x[1]][0]}</div><div class="tags"><span class="tag">Due ${EXI[x[1]][1]}</span><span class="tag">Teams of ${EXI[x[1]][2]}</span></div><div class="foot"><span class="pill">${x[3]} participants</span>${x[6]=='Joined'?`<button class="btn ghost sm" disabled>Joined ✓</button>`:x[6]=='Join'?`<button class="btn sm" data-j="${k}">Join</button>`:`<button class="btn ghost sm" data-c>Enter code</button>`}</div></article>`).join('')}</div>`;
+ all('[data-j]').forEach(b=>b.onclick=()=>{b.textContent='Joined ✓';b.className='btn ghost sm'});
+ all('[data-c]').forEach(b=>b.onclick=()=>openJoin())}
+function render(){rail();const g=ev<0;$('#evName').textContent=ev==-1?'My projects':ev==-2?'Explore events':ev==-3?'Profile':EV[ev].n;$('#newProj').style.display=g?'none':'';
+ $('#tabs').innerHTML=(g?[]:[['projects','Projects'],['people','People']]).map(t=>`<button class="tab ${t[0]==tab?'on':''}" data-t="${t[0]}">${t[1]}</button>`).join('');
+ all('.tab').forEach(b=>b.onclick=()=>{tab=b.dataset.t;pv=null;pp=null;render()});view()}
+function panel(){const inv=pn=='inv',L=inv?INV:REQ;$('#panelBody').innerHTML=`<p class="hint">${inv?'Project teams that want you to join them.':'People asking to join projects you created.'}</p>`+L.map(x=>`<div class="item"><div class="pa" style="width:34px;height:34px;font-size:13px;background:var(--sel)">${x[0][0]}</div><div><b>${x[0]}</b> ${x[1]}<small>${x[2]}</small></div><div><button class="btn sm">${inv?'Accept':'Approve'}</button> <button class="btn ghost sm">Not now</button></div></div>`).join('');
+ all('[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p==pn))}
+function openJoin(create){$('#joinM').innerHTML=create?`<h3>Create an event</h3><p>Get a code to share with your participants.</p><input placeholder="Event name"><textarea class="in" rows="2" placeholder="Short description" style="margin-bottom:10px"></textarea><input placeholder="Project deadline (e.g. Oct 15)"><input placeholder="Team size (e.g. 2–4)"><input placeholder="Links, optional (Discord, website…)"><p style="margin:0 0 12px;font-size:12px">Member count updates automatically as people join.</p><button class="btn" data-close>Create and get code</button><button class="link" id="sw">← I have a code to join</button>`:`<h3>Join an event</h3><p>Enter the code or paste the invite link from your organizer.</p><input id="code" placeholder="Event code or link"><button class="btn" data-close>Join event</button><button class="link" id="sw">Organizing an event? Create one</button>`;
+ $('#sw').onclick=()=>openJoin(!create);bind();$('#joinOv').classList.add('show');setTimeout(()=>$('#joinM input').focus(),30)}
+function bind(){all('[data-close]').forEach(b=>b.onclick=()=>all('.ov').forEach(o=>o.classList.remove('show')))}
+all('.ov').forEach(o=>o.onclick=e=>{if(e.target==o)o.classList.remove('show')});
+$('#newProj').onclick=()=>$('#projOv').classList.add('show');
+all('[data-p]').forEach(b=>b.onclick=()=>{pn=b.dataset.p;panel()});
+$('#goProfile').onclick=()=>{ev=-3;pv=null;$('#menu').classList.remove('show');render()};
+$('#theme').onclick=()=>{const r=document.documentElement,d=getComputedStyle(r).colorScheme=='dark';r.dataset.theme=d?'light':'dark';$('#menu').classList.remove('show')};
+bind();render();
+</script>
+</body>
+</html>

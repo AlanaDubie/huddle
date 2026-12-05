@@ -1,9 +1,25 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Rubik', 'Segoe UI', sans-serif;
+  --font-display: 'Tektur', 'Rubik', sans-serif;
+  --color-huddle-bg: #191720;
+  --color-huddle-rail: #111017;
+  --color-huddle-surface: #22212b;
+  --color-huddle-ink: #f5f2f6;
+  --color-huddle-muted: #aaa5b2;
+  --color-huddle-line: #383541;
+  --color-huddle-green: #9fe4cb;
+  --color-huddle-select: #2b2935;
+  --color-huddle-tag: #302d39;
+  --color-huddle-coral: #ff9b62;
+  --color-huddle-pink: #eb5d87;
+}
 
 :root {
-  font-family: 'DM Sans', 'Segoe UI', sans-serif;
-  color: #25352f;
-  background: #fffdf9;
+  font-family: 'Rubik', 'Segoe UI', sans-serif;
+  color: #f5f2f6;
+  background: #191720;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -16,5 +32,8 @@
 html { min-width: 320px; min-height: 100%; }
 body { min-width: 320px; min-height: 100vh; margin: 0; }
 button, input { font: inherit; }
-button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #e7b578; outline-offset: 3px; }
-::selection { color: #fff; background: #508172; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #ff9b62; outline-offset: 3px; }
+::selection { color: #191720; background: #ff9b62; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}

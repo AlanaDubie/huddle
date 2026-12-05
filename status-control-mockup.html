@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Huddle — Event status mockup</title>
+  <style>
+    :root { color-scheme: dark; --bg:#191b17; --panel:#22251e; --line:#34372c; --muted:#a6a696; --text:#f0f0e8; --olive:#a2b27a; --olive-dark:#343c29; --cream:#eee7d5; }
+    * { box-sizing:border-box }
+    body { margin:0; min-height:100vh; background:var(--bg); color:var(--text); font:15px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+    button { font:inherit; color:inherit; }
+    .app { min-height:100vh; display:grid; grid-template-columns:76px 1fr; }
+    .rail { border-right:1px solid var(--line); display:flex; flex-direction:column; align-items:center; gap:11px; padding:12px 8px; }
+    .rail-icon { display:grid; place-items:center; width:52px; height:52px; border-radius:16px; background:#25281f; font-size:23px; }
+    .rail-icon.active { border:2px solid var(--olive); background:#303a29; }
+    .rail-spacer { flex:1; }
+    .avatar { display:grid; place-items:center; width:42px; height:42px; border-radius:50%; background:#edc7a9; color:#513d2d; font-weight:700; }
+    .main { min-width:0; }
+    .topbar { height:70px; display:flex; align-items:center; gap:28px; padding:0 28px; border-bottom:1px solid var(--line); }
+    .event-name { font-weight:750; letter-spacing:-.02em; }
+    .tab { border:0; border-radius:12px; padding:10px 16px; color:#c4c4b9; background:transparent; cursor:pointer; }
+    .tab.active { color:#f7f6ed; background:#30352a; font-weight:650; }
+    .new-project { margin-left:auto; border:0; border-radius:13px; padding:13px 18px; color:#1e2419; background:var(--olive); font-weight:750; }
+    .content { max-width:1450px; margin:0 auto; padding:26px 28px 60px; }
+    .announcement { display:flex; align-items:center; gap:10px; min-height:48px; padding:0 18px; border-radius:14px; background:#2d3025; color:#e2e2d8; font-size:14px; }
+    .announcement .megaphone { font-size:18px; }
+    .announcement .close { margin-left:auto; color:#a9aa9a; }
+    .event-card { position:relative; overflow:visible; min-height:210px; margin-top:18px; padding:35px 34px 26px; border-radius:26px; background:linear-gradient(112deg,#394a32 0%,#66764c 62%,#89996a 100%); }
+    .event-card::after { content:"🎮"; position:absolute; z-index:0; right:42px; top:30px; font-size:110px; opacity:.13; transform:rotate(-15deg); pointer-events:none; }
+    .event-copy { position:relative; z-index:1; max-width:900px; padding-right:165px; }
+    .event-title { margin:0; font-size:36px; line-height:1.15; letter-spacing:-.04em; }
+    .event-description { max-width:680px; margin:7px 0 19px; color:#f0f0e7; font-size:16px; }
+    .meta-row { display:flex; align-items:center; flex-wrap:wrap; gap:9px; }
+    .meta-pill { display:inline-flex; align-items:center; min-height:34px; padding:0 14px; border-radius:99px; background:rgba(240,241,226,.24); color:#fff; font-size:13px; font-weight:650; white-space:nowrap; }
+    .meta-pill.due { color:#5e4522; background:#f0dfbd; }
+    .status-control { position:relative; }
+    .status-button { display:inline-flex; align-items:center; gap:10px; min-height:36px; padding:0 13px; border:1px solid rgba(255,255,255,.58); border-radius:99px; background:#f7f6ef; color:#343a2b; font-size:13px; font-weight:700; white-space:nowrap; cursor:pointer; box-shadow:0 3px 12px #1b2b1730; }
+    .status-button:hover { background:#fff; }
+    .status-button .status-dot { width:8px; height:8px; border-radius:50%; background:#91a760; }
+    .chevron { color:#777c6d; font-size:12px; }
+    .status-menu { position:absolute; z-index:5; top:calc(100% + 9px); left:0; width:280px; padding:7px; border:1px solid #3b3e33; border-radius:15px; background:#20221d; box-shadow:0 18px 45px #0008; }
+    .status-menu[hidden] { display:none; }
+    .menu-label { padding:9px 10px 7px; color:#a6a696; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+    .status-option { width:100%; display:flex; align-items:flex-start; gap:11px; padding:11px 10px; border:0; border-radius:10px; background:transparent; text-align:left; cursor:pointer; }
+    .status-option:hover, .status-option[aria-checked="true"] { background:#30352a; }
+    .option-mark { width:9px; height:9px; margin-top:5px; flex:none; border-radius:50%; background:#a2b27a; }
+    .option-mark.browse { background:#c5b995; }
+    .option-title { display:block; color:#f2f1e8; font-size:13px; font-weight:700; }
+    .option-help { display:block; margin-top:2px; color:#a8aa9d; font-size:11px; line-height:1.4; }
+    .menu-foot { margin:5px 10px 7px; padding-top:9px; border-top:1px solid #383a31; color:#aaa; font-size:10px; line-height:1.5; }
+    .copy-button { position:absolute; z-index:1; right:20px; top:20px; border:0; border-radius:12px; padding:12px 16px; background:#f5f4ed; color:#34392f; font-size:13px; font-weight:700; cursor:pointer; }
+    .toolbar { display:flex; gap:12px; margin-top:26px; }
+    .search { flex:1; height:48px; padding:0 17px; border:1px solid var(--line); border-radius:14px; background:#20221d; color:var(--text); font:inherit; }
+    .filter { min-width:86px; height:48px; padding:0 15px; border:1px solid var(--line); border-radius:14px; background:#20221d; color:#c3c2b5; }
+    .section-heading { display:flex; justify-content:space-between; align-items:center; margin:21px 0 13px; }
+    .section-heading h2 { margin:0; font-size:19px; letter-spacing:-.02em; }
+    .shown { color:#a5a596; font-size:13px; }
+    .people-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+    .person { min-height:168px; padding:17px; border:1px solid #383b30; border-radius:19px; background:#22251e; }
+    .person-top { display:flex; align-items:center; gap:13px; }
+    .person-avatar { display:grid; place-items:center; width:54px; height:54px; flex:none; border-radius:50%; color:#f5f4ec; font-size:20px; font-weight:700; }
+    .lavender { background:#b7a7c4; }.blue { background:#8eaead; }.peach { background:#d1aa93; }
+    .person-name { margin:0; font-size:16px; }.person-role { margin:1px 0 0; color:#aaa99b; font-size:13px; }
+    .skills { margin:13px 0; color:#a8a89c; font-size:13px; }
+    .person-bottom { display:flex; justify-content:space-between; align-items:center; }
+    .looking { padding:6px 11px; border-radius:10px; background:#343d2a; color:#a9bd7d; font-size:12px; font-weight:650; }
+    .invite { min-height:39px; padding:0 15px; border:1px solid #3b3e33; border-radius:12px; background:transparent; font-size:13px; font-weight:700; }
+    @media (max-width:900px) { .people-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }.content { padding-inline:20px; }.topbar { padding-inline:20px; }.event-card { padding:30px 25px; } }
+    @media (max-width:620px) { .app { grid-template-columns:56px 1fr; }.rail-icon { width:39px; height:43px; font-size:19px; }.topbar { height:60px; gap:9px; padding-inline:12px; }.event-name { font-size:13px; }.tab { padding:8px 10px; font-size:12px; }.new-project { padding:10px 11px; font-size:12px; }.content { padding:16px 12px 35px; }.announcement { font-size:11px; }.event-card { min-height:250px; padding:27px 19px 21px; }.event-title { font-size:29px; }.event-description { font-size:13px; padding-right:25px; }.event-card::after { right:8px; top:8px; font-size:78px; }.copy-button { top:13px; right:12px; padding:9px 11px; font-size:11px; }.event-copy { padding-right:0; padding-top:37px; }.meta-pill { min-height:31px; padding-inline:10px; font-size:11px; }.status-button { min-height:33px; font-size:11px; }.status-menu { width:min(280px,calc(100vw - 85px)); }.toolbar { flex-wrap:wrap; gap:7px; margin-top:17px; }.search { flex-basis:100%; height:43px; }.filter { flex:1; min-width:0; height:40px; padding-inline:8px; font-size:11px; }.people-grid { grid-template-columns:1fr; gap:10px; }.person { min-height:150px; }.section-heading h2 { font-size:16px; }.shown { font-size:11px; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="rail" aria-label="Main navigation">
+      <div class="rail-icon">📁</div><div class="rail-icon active">🎮</div><div class="rail-icon">🎨</div><div class="rail-icon">💡</div><div class="rail-icon">🧭</div>
+      <div class="rail-spacer"></div><div class="rail-icon">🔔</div><div class="avatar">A</div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div class="event-name">CPP Game Jam</div><button class="tab">Projects</button><button class="tab active">People</button><button class="new-project">+ New project</button></header>
+      <div class="content">
+        <div class="announcement"><span class="megaphone">📣</span><span><strong>Organizers:</strong> Theme reveal Friday 6pm. Project deadline moved to Oct 15.</span><span class="close">×</span></div>
+        <section class="event-card" aria-labelledby="event-title">
+          <button class="copy-button">Copy invite code</button>
+          <div class="event-copy">
+            <h1 class="event-title" id="event-title">CPP Game Jam</h1>
+            <p class="event-description">A weekend game jam for CPP students. Form a team, pick a theme, and ship a playable game.</p>
+            <div class="meta-row">
+              <span class="meta-pill due">Due Oct 15 · 12 days left</span>
+              <span class="meta-pill">Teams of 2–4</span>
+              <span class="meta-pill">48 members</span>
+              <div class="status-control">
+                <button class="status-button" id="status-button" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="status-menu"><span class="status-dot"></span><span id="current-status">Your status: Just browsing</span><span class="chevron">▾</span></button>
+                <div class="status-menu" id="status-menu" role="menu" hidden>
+                  <div class="menu-label">Your event status</div>
+                  <button class="status-option" type="button" role="menuitemradio" aria-checked="false" data-status="Looking for a team"><span class="option-mark"></span><span><span class="option-title">Looking for a team</span><span class="option-help">Let people know you’re open to joining a project.</span></span></button>
+                  <button class="status-option" type="button" role="menuitemradio" aria-checked="true" data-status="Just browsing"><span class="option-mark browse"></span><span><span class="option-title">Just browsing</span><span class="option-help">You’re exploring people and projects for now.</span></span></button>
+                  <p class="menu-foot">“On a team” appears automatically when you join a project.</p>
+                </div>
+              </div>
+              <span class="meta-pill">↗ Discord</span><span class="meta-pill">↗ Rules</span>
+            </div>
+          </div>
+        </section>
+        <div class="toolbar"><input class="search" aria-label="Search people" placeholder="Search people" /><button class="filter">Role ⌄</button><button class="filter">Skill ⌄</button><button class="filter">Availability ⌄</button></div>
+        <div class="section-heading"><h2>People in CPP Game Jam</h2><span class="shown">4 of 48 shown</span></div>
+        <section class="people-grid" aria-label="Event participants">
+          <article class="person"><div class="person-top"><div class="person-avatar lavender">M</div><div><h3 class="person-name">Maya Chen</h3><p class="person-role">3D Artist · 10 hrs/wk</p></div></div><p class="skills">Blender · ZBrush · Substance</p><div class="person-bottom"><span class="looking">Open to team</span><button class="invite">Invite</button></div></article>
+          <article class="person"><div class="person-top"><div class="person-avatar blue">D</div><div><h3 class="person-name">Dev Patel</h3><p class="person-role">Programmer · 5–10 hrs/wk</p></div></div><p class="skills">C# · Unity · Python</p><div class="person-bottom"><span class="looking">Open to team</span><button class="invite">Invite</button></div></article>
+          <article class="person"><div class="person-top"><div class="person-avatar peach">S</div><div><h3 class="person-name">Sarah Lee</h3><p class="person-role">Sound Designer · Weekends</p></div></div><p class="skills">FMOD · Ableton</p><div class="person-bottom"><span class="looking">Open to team</span><button class="invite">Invite</button></div></article>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script>
+    const trigger = document.querySelector('#status-button')
+    const menu = document.querySelector('#status-menu')
+    const label = document.querySelector('#current-status')
+    trigger.addEventListener('click', () => {
+      const isOpen = trigger.getAttribute('aria-expanded') === 'true'
+      trigger.setAttribute('aria-expanded', String(!isOpen))
+      menu.hidden = isOpen
+    })
+    menu.addEventListener('click', (event) => {
+      const option = event.target.closest('[data-status]')
+      if (!option) return
+      label.textContent = `Your status: ${option.dataset.status}`
+      menu.querySelectorAll('[data-status]').forEach((item) => item.setAttribute('aria-checked', String(item === option)))
+      trigger.setAttribute('aria-expanded', 'false')
+      menu.hidden = true
+      trigger.focus()
+    })
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest('.status-control')) {
+        menu.hidden = true
+        trigger.setAttribute('aria-expanded', 'false')
+      }
+    })
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        menu.hidden = true
+        trigger.setAttribute('aria-expanded', 'false')
+        trigger.focus()
+      }
+    })
+  </script>
+</body>
+</html>

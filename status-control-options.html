@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Huddle — Status control options</title>
+  <style>
+    :root { color-scheme: dark; --page:#151713; --panel:#1e211b; --surface:#252820; --line:#36392e; --text:#f2f1e9; --muted:#aaa99c; --olive:#a5b57c; --olive-dim:#38412d; --cream:#f1e4c5; }
+    * { box-sizing:border-box }
+    body { margin:0; background:var(--page); color:var(--text); font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
+    .page { max-width:1500px; margin:auto; padding:30px clamp(16px,3vw,42px) 52px; }
+    .page-head { display:flex; align-items:flex-end; justify-content:space-between; gap:20px; margin-bottom:24px; }
+    .page-head h1 { max-width:700px; margin:0; font-size:clamp(26px,3vw,38px); line-height:1.1; letter-spacing:-.035em; }
+    .page-head p { max-width:380px; margin:0; color:var(--muted); font-size:13px; }
+    .options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; align-items:start; }
+    .option { min-width:0; overflow:hidden; border:1px solid var(--line); border-radius:18px; background:#1a1c18; }
+    .option-head { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:15px 16px 13px; border-bottom:1px solid var(--line); }
+    .option-title { margin:0; font-size:14px; font-weight:750; }.option-index { color:#9ba27f; font-size:10px; font-weight:750; letter-spacing:.1em; }
+    .mock { min-height:410px; padding:0 13px 15px; }
+    .mock-nav { height:48px; display:flex; align-items:center; gap:10px; border-bottom:1px solid #32352b; white-space:nowrap; }
+    .mock-brand { margin-right:auto; font-size:12px; font-weight:750; }.nav-tab { padding:7px 10px; border-radius:9px; color:#b6b5a9; font-size:10px; }.nav-tab.active { background:#30352a; color:#f6f5ed; }
+    .announce { display:flex; align-items:center; min-height:32px; margin-top:10px; padding:0 10px; border-radius:9px; background:#2b2e24; color:#deded4; font-size:9px; }
+    .hero { position:relative; margin-top:10px; padding:17px 14px 14px; border-radius:14px; background:linear-gradient(112deg,#3b4b33,#78895a); }
+    .hero::after { content:""; position:absolute; right:17px; top:18px; width:56px; height:56px; border:8px solid #c2c89a; border-radius:15px 28px 18px 25px; opacity:.12; transform:rotate(27deg); }
+    .hero h2 { position:relative; z-index:1; max-width:75%; margin:0; font-size:19px; line-height:1.15; letter-spacing:-.03em; }.hero p { position:relative; z-index:1; max-width:79%; margin:5px 0 12px; color:#e9eadf; font-size:9px; }
+    .pills { position:relative; z-index:2; display:flex; flex-wrap:wrap; align-items:center; gap:5px; }.pill { display:inline-flex; align-items:center; min-height:22px; padding:0 8px; border-radius:99px; background:#ffffff32; color:#fff; font-size:8px; font-weight:700; white-space:nowrap; }.pill.due { background:#f0dfbd; color:#554324; }
+    .status-wrap { position:relative; }.status-trigger { display:inline-flex; align-items:center; gap:6px; min-height:24px; padding:0 9px; border:1px solid #e9e8dc; border-radius:99px; background:#f6f5ef; color:#343a2e; font-size:8px; font-weight:750; white-space:nowrap; cursor:pointer; }.status-trigger .dot { width:6px; height:6px; border-radius:50%; background:#a0ae72; }.status-trigger .down { color:#7e8177; }
+    .menu { position:absolute; z-index:6; top:calc(100% + 5px); left:0; width:210px; padding:5px; border:1px solid #414438; border-radius:11px; background:#20221d; box-shadow:0 14px 28px #0009; }.menu[hidden] { display:none; }.menu-title { padding:7px 8px 4px; color:#a9a99c; font-size:8px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }.choice { display:block; width:100%; padding:7px 8px; border:0; border-radius:7px; background:transparent; color:#f0efe7; text-align:left; cursor:pointer; }.choice:hover,.choice[aria-checked="true"] { background:#34392c; }.choice strong { display:block; font-size:9px; }.choice small { display:block; margin-top:2px; color:#b3b3a6; font-size:8px; }
+    .toolrow { display:flex; gap:5px; margin-top:12px; }.fake-search { flex:1; height:28px; padding:7px 9px; border:1px solid #36392f; border-radius:9px; color:#85867c; font-size:9px; }.filter { height:28px; padding:0 8px; border:1px solid #36392f; border-radius:9px; color:#b7b6aa; font-size:8px; }
+    .list-title { display:flex; justify-content:space-between; margin:12px 0 7px; font-size:10px; font-weight:750; }.list-title span { color:#99998d; font-size:8px; font-weight:500; }
+    .person-row { display:flex; align-items:center; gap:8px; min-height:57px; margin-bottom:6px; padding:8px; border:1px solid #34372d; border-radius:11px; background:#22251e; }.person-avatar { display:grid; place-items:center; width:30px; height:30px; flex:none; border-radius:50%; background:#bcadc8; color:#fff; font-size:11px; font-weight:750; }.person-avatar.self { background:#d5b297; color:#413225; }.person-copy { min-width:0; flex:1; }.person-copy strong { display:block; font-size:9px; }.person-copy small { display:block; overflow:hidden; color:#a8a99c; font-size:8px; text-overflow:ellipsis; white-space:nowrap; }.person-state { padding:5px 7px; border-radius:7px; background:#38412d; color:#b1c783; font-size:8px; white-space:nowrap; }.tiny-button { padding:6px 8px; border:1px solid #424438; border-radius:8px; background:transparent; font-size:8px; white-space:nowrap; cursor:pointer; }
+    .status-strip { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:11px; padding:10px 11px; border:1px solid #464b3a; border-radius:12px; background:#242820; }.strip-copy strong { display:block; font-size:9px; }.strip-copy small { display:block; margin-top:2px; color:#aaa99b; font-size:8px; }
+    .self-card { border-color:#68764d; background:#262b20; }.self-card .person-avatar { background:#d5b297; }.edit-link { border:0; background:transparent; color:#c1d494; font-size:8px; font-weight:750; text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
+    .takeaway { min-height:76px; padding:13px 15px 14px; border-top:1px solid var(--line); color:#c4c3b6; font-size:11px; line-height:1.5; }.takeaway strong { color:#e7e6dd; }
+    .recommend { display:inline-flex; align-items:center; gap:6px; margin-top:6px; color:#b6c98a; font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.08em; }
+    .note { margin:16px 2px 0; color:#96978b; font-size:11px; }
+    @media (max-width:1000px) { .options { grid-template-columns:1fr; }.mock { min-height:0; }.hero h2 { font-size:22px; }.hero p { font-size:11px; }.pill { font-size:9px; }.status-trigger { font-size:9px; }.announce { font-size:10px; }.mock-nav { height:53px; }.nav-tab { font-size:11px; }.person-row { min-height:66px; }.person-copy strong { font-size:11px; }.person-copy small { font-size:9px; }.list-title { font-size:12px; }.person-state,.tiny-button { font-size:9px; }.option-head { padding:17px 18px; }.takeaway { min-height:0; } }
+    @media (max-width:470px) { .page { padding-inline:11px; padding-top:20px; }.page-head { display:block; }.page-head p { margin-top:9px; }.mock { padding-inline:9px; }.hero { padding:15px 11px 12px; }.hero h2 { max-width:100%; padding-right:50px; font-size:19px; }.hero p { max-width:100%; }.pill { font-size:8px; }.status-trigger { font-size:8px; }.status-strip { align-items:flex-start; }.status-strip .status-trigger { max-width:150px; }.person-row { gap:6px; padding:7px; }.person-state { padding-inline:5px; } }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="page-head">
+      <h1>Three places to change your event status</h1>
+      <p>Same event and people list in each version; only the status control moves.</p>
+    </header>
+    <section class="options" aria-label="Status control placement alternatives">
+      <article class="option">
+        <div class="option-head"><h2 class="option-title">In the event banner</h2><span class="option-index">A · ALWAYS VISIBLE</span></div>
+        <div class="mock">
+          <div class="mock-nav"><span class="mock-brand">CPP Game Jam</span><span class="nav-tab">Projects</span><span class="nav-tab active">People</span></div>
+          <div class="announce">Organizers: Theme reveal Friday 6pm. Deadline moved to Oct 15.</div>
+          <section class="hero"><h2>CPP Game Jam</h2><p>A weekend game jam for CPP students. Form a team, pick a theme, and ship a playable game.</p>
+            <div class="pills"><span class="pill due">Due Oct 15 · 12 days left</span><span class="pill">Teams of 2–4</span><span class="pill">48 members</span>
+              <div class="status-wrap"><button class="status-trigger" aria-expanded="true" aria-haspopup="true"><i class="dot"></i><span>Your status: Just browsing</span><span class="down">⌄</span></button>
+                <div class="menu"><div class="menu-title">Your event status</div><button class="choice" data-value="Looking for a team"><strong>Looking for a team</strong><small>Let people know you’re open to joining.</small></button><button class="choice" aria-checked="true" data-value="Just browsing"><strong>Just browsing</strong><small>Explore people and projects for now.</small></button></div>
+              </div>
+            </div>
+          </section>
+          <div class="toolrow"><div class="fake-search">Search people</div><div class="filter">Role ⌄</div><div class="filter">Skill ⌄</div></div>
+          <div class="list-title">People in CPP Game Jam <span>4 of 48 shown</span></div>
+          <div class="person-row"><div class="person-avatar">M</div><div class="person-copy"><strong>Maya Chen</strong><small>3D Artist · Blender · ZBrush</small></div><span class="person-state">Open to team</span></div>
+        </div>
+        <div class="takeaway"><strong>Best when:</strong> the event header stays visible across Projects and People. One click, tied clearly to this event.<br><span class="recommend">Strongest all-around placement</span></div>
+      </article>
+
+      <article class="option">
+        <div class="option-head"><h2 class="option-title">Above the people list</h2><span class="option-index">B · CLEAR PERSONAL SPACE</span></div>
+        <div class="mock">
+          <div class="mock-nav"><span class="mock-brand">CPP Game Jam</span><span class="nav-tab">Projects</span><span class="nav-tab active">People</span></div>
+          <div class="announce">Organizers: Theme reveal Friday 6pm. Deadline moved to Oct 15.</div>
+          <section class="hero"><h2>CPP Game Jam</h2><p>A weekend game jam for CPP students. Form a team, pick a theme, and ship a playable game.</p><div class="pills"><span class="pill due">Due Oct 15 · 12 days left</span><span class="pill">Teams of 2–4</span><span class="pill">48 members</span><span class="pill">↗ Discord</span></div></section>
+          <div class="status-strip"><div class="strip-copy"><strong>Your status in this event</strong><small>Choose how you appear to other participants.</small></div><div class="status-wrap"><button class="status-trigger" aria-expanded="false" aria-haspopup="true"><i class="dot"></i><span>Just browsing</span><span class="down">⌄</span></button><div class="menu" hidden><div class="menu-title">Change your status</div><button class="choice" data-value="Looking for a team"><strong>Looking for a team</strong><small>Show that you’re open to joining.</small></button><button class="choice" aria-checked="true" data-value="Just browsing"><strong>Just browsing</strong><small>Explore without looking for a team.</small></button></div></div></div>
+          <div class="toolrow"><div class="fake-search">Search people</div><div class="filter">Role ⌄</div><div class="filter">Skill ⌄</div></div>
+          <div class="list-title">People in CPP Game Jam <span>4 of 48 shown</span></div>
+          <div class="person-row"><div class="person-avatar">M</div><div class="person-copy"><strong>Maya Chen</strong><small>3D Artist · Blender · ZBrush</small></div><span class="person-state">Open to team</span></div>
+        </div>
+        <div class="takeaway"><strong>Best when:</strong> you want status to feel like a personal setting, separate from event details. Very easy to spot on the People tab.</div>
+      </article>
+
+      <article class="option">
+        <div class="option-head"><h2 class="option-title">On your own people card</h2><span class="option-index">C · PROFILE-CENTERED</span></div>
+        <div class="mock">
+          <div class="mock-nav"><span class="mock-brand">CPP Game Jam</span><span class="nav-tab">Projects</span><span class="nav-tab active">People</span></div>
+          <div class="announce">Organizers: Theme reveal Friday 6pm. Deadline moved to Oct 15.</div>
+          <section class="hero"><h2>CPP Game Jam</h2><p>A weekend game jam for CPP students. Form a team, pick a theme, and ship a playable game.</p><div class="pills"><span class="pill due">Due Oct 15 · 12 days left</span><span class="pill">Teams of 2–4</span><span class="pill">48 members</span></div></section>
+          <div class="toolrow"><div class="fake-search">Search people</div><div class="filter">Role ⌄</div><div class="filter">Skill ⌄</div></div>
+          <div class="list-title">People in CPP Game Jam <span>4 of 48 shown</span></div>
+          <div class="person-row self-card"><div class="person-avatar self">A</div><div class="person-copy"><strong>You · Alex Morgan</strong><small>Programmer · Unity · 8 hrs/wk</small></div><div class="status-wrap"><button class="edit-link status-edit" aria-expanded="false">Edit status</button><div class="menu" hidden><div class="menu-title">Your event status</div><button class="choice" data-value="Looking for a team"><strong>Looking for a team</strong><small>Open to joining a project.</small></button><button class="choice" aria-checked="true" data-value="Just browsing"><strong>Just browsing</strong><small>Just exploring.</small></button></div></div><span class="person-state current-state">Just browsing</span></div>
+          <div class="person-row"><div class="person-avatar">M</div><div class="person-copy"><strong>Maya Chen</strong><small>3D Artist · Blender · ZBrush</small></div><span class="person-state">Open to team</span></div>
+        </div>
+        <div class="takeaway"><strong>Best when:</strong> people often update their profile while browsing. Personal and contextual, but only visible on the People tab.</div>
+      </article>
+    </section>
+    <p class="note">“On a team” is shown automatically after joining a project; it isn’t a manual status choice.</p>
+  </main>
+  <script>
+    document.querySelectorAll('.status-wrap').forEach((wrap) => {
+      const trigger = wrap.querySelector('.status-trigger, .status-edit')
+      const menu = wrap.querySelector('.menu')
+      trigger.addEventListener('click', (event) => {
+        event.stopPropagation()
+        const opening = menu.hidden
+        document.querySelectorAll('.menu').forEach((other) => { other.hidden = true })
+        document.querySelectorAll('[aria-expanded="true"]').forEach((other) => other.setAttribute('aria-expanded', 'false'))
+        menu.hidden = !opening
+        trigger.setAttribute('aria-expanded', String(opening))
+      })
+      menu.addEventListener('click', (event) => {
+        const choice = event.target.closest('[data-value]')
+        if (!choice) return
+        menu.querySelectorAll('[data-value]').forEach((item) => item.setAttribute('aria-checked', String(item === choice)))
+        const value = choice.dataset.value
+        const parentOption = wrap.closest('.option')
+        const pillText = wrap.querySelector('.status-trigger span:nth-of-type(2)')
+        if (pillText) pillText.textContent = wrap.querySelector('.status-trigger').textContent.startsWith('Your status:') ? `Your status: ${value}` : value
+        const ownCardState = parentOption.querySelector('.current-state')
+        if (ownCardState) ownCardState.textContent = value
+        menu.hidden = true
+        trigger.setAttribute('aria-expanded', 'false')
+      })
+    })
+    document.addEventListener('click', (event) => {
+      if (event.target.closest('.status-wrap')) return
+      document.querySelectorAll('.menu').forEach((menu) => { menu.hidden = true })
+      document.querySelectorAll('[aria-expanded="true"]').forEach((trigger) => trigger.setAttribute('aria-expanded', 'false'))
+    })
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        document.querySelectorAll('.menu').forEach((menu) => { menu.hidden = true })
+        document.querySelectorAll('[aria-expanded="true"]').forEach((trigger) => trigger.setAttribute('aria-expanded', 'false'))
+      }
+    })
+  </script>
+</body>
+</html>

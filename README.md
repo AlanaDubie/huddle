@@ -1,16 +1,20 @@
-# React + Vite
+# Huddle
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Huddle is a React and Vite app for finding collaborators through events. Tailwind CSS v4 is integrated through the Vite plugin, with shared Huddle colors and typography defined in `src/index.css`.
 
-Currently, two official plugins are available:
+## Component structure
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- `src/components/auth/` contains sign-in, sign-up, and Google mark components.
+- `src/components/workspace/` contains the signed-in event workspace, project and people cards, dialogs, and workspace-specific responsive styles.
+- `src/components/shared/` contains reusable brand components.
+- `src/utils/` contains the Supabase client.
 
-## React Compiler
+The CrewCue HTML mockups in the project root are standalone design prototypes and are not bundled into the React app.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Run locally
 
-## Expanding the ESLint configuration
+1. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` to `.env`.
+2. Install dependencies with `npm install`.
+3. Start the app with `npm run dev`.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Supabase authentication is connected. Event and project data in the signed-in workspace is still sample preview data.
